@@ -76,6 +76,7 @@ if (($input['action'] ?? '') === 'complete_profile') {
         if ($car_model === '') $fail('Car model is required');
         if (mb_strlen($car_model) > 100) $fail('Car model is too long');
         if ($battery <= 0) $fail('Battery capacity must be a positive number');
+        if ($battery > BATTERY_MAX_KWH) $fail('Battery capacity must be at most ' . BATTERY_MAX_KWH . ' kWh'); // DECIMAL(5,2) column ceiling
     } else {
         $pfpDir = PUBLIC_PATH . "/assets/uploads/pfp";
         $targetPfp = $pfpDir . '/owner_' . Auth::getCurrentUserId() . '.jpg';

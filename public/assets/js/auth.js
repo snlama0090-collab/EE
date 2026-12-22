@@ -276,8 +276,8 @@
             [function (v) { return v !== ''; }, 'Select your battery capacity']
         ]},
         { id: 'battery-other-input', when: function (getV) { return isDriver(getV) && getV('battery-capacity') === 'other'; }, checks: [
-            [function (v) { var n = parseFloat(v); return v.trim() !== '' && !isNaN(n) && n > 0; }, 'Enter a valid capacity between 0.1 and 1000 kWh'],
-            [function (v) { return parseFloat(v) <= 1000; }, 'Capacity looks too large (max 1000 kWh)']
+            [function (v) { var n = parseFloat(v); return v.trim() !== '' && !isNaN(n) && n >= 0.1; }, 'Enter a valid capacity between 0.1 and 999.99 kWh'],
+            [function (v) { return parseFloat(v) <= 999.99; }, 'Capacity looks too large (max 999.99 kWh)'] // server: BATTERY_MAX_KWH (DECIMAL(5,2) ceiling)
         ]},
         { id: 'owner-name', when: isOwner, checks: nameChecks },
         { id: 'company-name', when: isOwner, checks: [

@@ -9,6 +9,29 @@ require_once '../app/helpers/Csrf.php';
 $method = $_SERVER['REQUEST_METHOD'];
 $db = getDB();
 
+// Shared field validation for station create (POST) and edit (PUT) - audit row 8.
+// Bounds come from config.php (DB column limits); lat/lng presence is checked by
+// the caller because 0/0 is indistinguishable from "not provided" after floatval.
+function validate_station_fields($name, $latitude, $longitude, $address, $city) {
+    $name_len = mb_strlen($name);
+    if ($name_len < NAME_MIN_LENGTH || $name_len > STATION_NAME_MAX_LENGTH) {
+        echo json_encode(['status' => 'error', 'message' => 'Station name must be between ' . NAME_MIN_LENGTH . ' and ' . STATION_NAME_MAX_LENGTH . ' characters']);
+        exit;
+    }
+    if (!is_numeric($latitude) || $latitude < -90 || $latitude > 90 || !is_numeric($longitude) || $longitude < -180 || $longitude > 180) {
+        echo json_encode(['status' => 'error', 'message' => 'Invalid coordinates']);
+        exit;
+    }
+    if (mb_strlen($address) > STATION_ADDRESS_MAX_LENGTH) {
+        echo json_encode(['status' => 'error', 'message' => 'Address is too long (maximum ' . STATION_ADDRESS_MAX_LENGTH . ' characters)']);
+        exit;
+    }
+    if (mb_strlen($city) > STATION_CITY_MAX_LENGTH) {
+        echo json_encode(['status' => 'error', 'message' => 'City is too long (maximum ' . STATION_CITY_MAX_LENGTH . ' characters)']);
+        exit;
+    }
+}
+
 try {
     if ($method === 'GET') {
         // 1. Get specific station details
@@ -369,7 +392,27 @@ try {
                 echo json_encode(['status' => 'error', 'message' => 'All location details are required']);
                 exit;
             }
-            
+            validate_station_fields($name, $latitude, $longitude, $address, $city);
+
+            // Audit row 8: chargers are client-supplied - whitelist the type and
+            // bound the wattage before anything is inserted.
+            if (!is_array($chargers) || count($chargers) < 1 || count($chargers) > 50) { // ponytail: 50 = sane builder cap, not worth a named constant
+                echo json_encode(['status' => 'error', 'message' => 'A station needs between 1 and 50 chargers']);
+                exit;
+            }
+            foreach ($chargers as $charger) {
+                $type = sanitize($charger['type'] ?? 'AC Standard');
+                $wattage = floatval($charger['wattage'] ?? 7.4);
+                if (!in_array($type, CHARGER_TYPES, true)) {
+                    echo json_encode(['status' => 'error', 'message' => 'Invalid charger type: ' . $type]);
+                    exit;
+                }
+                if ($wattage < CHARGER_WATTAGE_MIN_KW || $wattage > CHARGER_WATTAGE_MAX_KW) {
+                    echo json_encode(['status' => 'error', 'message' => 'Every charger wattage must be between ' . CHARGER_WATTAGE_MIN_KW . ' and ' . CHARGER_WATTAGE_MAX_KW . ' kW']);
+                    exit;
+                }
+            }
+
             $db->beginTransaction();
             
             // Insert station
@@ -437,7 +480,15 @@ try {
         $longitude = floatval($input['longitude'] ?? 0);
         $address = sanitize($input['address'] ?? '');
         $city = sanitize($input['city'] ?? '');
-        
+
+        // Same gates as create: presence (lat/lng 0 is rejected as "not picked")
+        // then the shared field rules.
+        if (empty($name) || !$latitude || !$longitude || empty($address) || empty($city)) {
+            echo json_encode(['status' => 'error', 'message' => 'All location details are required']);
+            exit;
+        }
+        validate_station_fields($name, $latitude, $longitude, $address, $city);
+
         $stmt = $db->prepare("
             UPDATE stations 
             SET name = ?, description = ?, latitude = ?, longitude = ?, address = ?, city = ?, approval_status = 'pending'

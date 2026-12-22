@@ -28,6 +28,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(['status' => 'error', 'message' => 'Company Name, Contact Person, and Phone are required.']);
         exit;
     }
+
+    // Audit row 7: server-side mirror of the client checks (config.php constants
+    // + validate_phone). Bank account stays optional like at signup.
+    $fail = function ($msg) {
+        echo json_encode(['status' => 'error', 'message' => $msg]);
+        exit;
+    };
+    $name_len = mb_strlen($name);
+    if ($name_len < NAME_MIN_LENGTH || $name_len > NAME_MAX_LENGTH) {
+        $fail('Contact person name must be between ' . NAME_MIN_LENGTH . ' and ' . NAME_MAX_LENGTH . ' characters.');
+    }
+    if (mb_strlen($company_name) > COMPANY_NAME_MAX_LENGTH) {
+        $fail('Company name is too long (maximum ' . COMPANY_NAME_MAX_LENGTH . ' characters).');
+    }
+    if (!validate_phone($phone)) {
+        $fail('Invalid phone number. Expected format: +977 98XXXXXXXX or 98XXXXXXXX.');
+    }
+    if ($bank_account_number !== '' && !preg_match('/^[0-9]{' . BANK_ACCOUNT_MIN_DIGITS . ',' . BANK_ACCOUNT_MAX_DIGITS . '}$/', $bank_account_number)) {
+        $fail('Bank account must be ' . BANK_ACCOUNT_MIN_DIGITS . '-' . BANK_ACCOUNT_MAX_DIGITS . ' digits.');
+    }
+    // owners.bank_name / account_holder_name are VARCHAR(100).
+    if (mb_strlen($bank_name) > 100 || mb_strlen($account_holder_name) > 100) {
+        $fail('Bank name and account holder name are limited to 100 characters.');
+    }
     
     try {
         $db->beginTransaction();

@@ -46,6 +46,10 @@ rep('Login driver',$l['status']==='success',json_encode($l));
 $lo=api('POST',"$BASE/api/auth/login.php",$oc,['email'=>'owner1@example.com','password'=>'Test@123','user_type'=>'owner']);
 rep('Login owner',$lo['status']==='success',json_encode($lo));
 csrfFor($BASE,$dc,'public/dashboard/driver.php',true); // prime per-session CSRF tokens for all later POSTs (force: login rotated the session id)
+// ponytail: state reset — a crashed earlier run can leave charger 1 occupied by a
+// stale pending/booked/charging booking, which would block every suite from STEP 1 on.
+q($db, "DELETE FROM bookings WHERE charger_id=1 AND status IN ('pending_payment','booked','charging')");
+
 csrfFor($BASE,$oc,'public/dashboard/owner.php',true);
 // STEP 1
 $i=api('POST',"$BASE/api/bookings.php",$dc,['action'=>'initiate_payment','charger_id'=>1]);
@@ -529,7 +533,7 @@ rep('44b. register accepts password meeting length only (no complexity required)
 rep('45a. register rejects short name', $ok, json_encode($r));
 [$r, $ok] = $regExpect(array_merge($regBase, ['name' => str_repeat('A', 101)]), 'between 2 and 100');
 rep('45b. register rejects overlong name', $ok, json_encode($r));
-[$r, $ok] = $regExpect(array_merge($regBase, ['battery_capacity' => '0']), 'positive number');
+[$r, $ok] = $regExpect(array_merge($regBase, ['battery_capacity' => '0']), 'between 0.1 and 999.99');
 rep('46. driver battery=0 rejected', $ok, json_encode($r));
 $ownerBad = ['user_type' => 'owner', 'email' => 'regcheck@gmail.com', 'password' => 'Valid1Pass', 'name' => 'Reg Checker', 'phone' => '+977 9812345678', 'company_name' => '', 'bank_account' => '1234567890', 'terms' => 'on'];
 [$r, $ok] = $regExpect($ownerBad, 'Company name is required');
@@ -1635,5 +1639,86 @@ $ok84 = strpos($gSrc, 'SELECT id, name, phone, profile_pic, profile_complete FRO
      && strpos($gSrc, 'SELECT id, company_name as name, phone, profile_complete FROM owners') !== false
      && substr_count($gSrc, 'phone = ?') >= 2;
 rep('84. google.php login SELECTs fetch phone; both completion UPDATEs write it', $ok84, 'ok=' . var_export($ok84, true));
+
+
+// ===== 85-86: AUDIT AREAS 2/3 — server-side validation mirrors (driver/owner profiles) =====
+// The profile sections read $_POST (urlencoded), not JSON like api() sends — so this
+// helper posts form fields. Token comes from the session's own dashboard page.
+function fpost($u,$fields,$tok,$jar){$ch=curl_init($u);$o=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_POST=>true,CURLOPT_HTTPHEADER=>$tok===null?[]:["X-CSRF-Token: $tok"],CURLOPT_POSTFIELDS=>http_build_query($fields),CURLOPT_COOKIEJAR=>$jar,CURLOPT_COOKIEFILE=>$jar,CURLOPT_USERAGENT=>'IntegrationTest/1.0'];curl_setopt_array($ch,$o);$r=curl_exec($ch);$c=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);return[$c,json_decode((string)$r,true)];}
+csrfFor($BASE,$dc,'public/dashboard/driver.php',true); // force re-prime: earlier suites re-logged driver1 (rotated token)
+csrfFor($BASE,$oc,'public/dashboard/owner.php',true);
+
+// 85: driver profile (public/dashboard/sections/profile.php self-POST)
+$drv0 = q($db,"SELECT name,phone,car_model,car_full_capacity_kwh,charger_preference FROM users WHERE email='driver1@example.com'")[0];
+list($c85a,$j85a) = fpost("$BASE/public/dashboard/sections/profile.php",['name'=>'A','phone'=>'+977 9812345678','car_model'=>'Leaf','car_full_capacity_kwh'=>40,'charger_preference'=>'ac_22kw'],$CSRF_TOKENS[$dc],$dc);
+rep('85a. driver profile: 1-char name rejected', ($j85a['status'] ?? '') === 'error' && strpos($j85a['message'] ?? '', 'between 2 and 100') !== false, "code=$c85a resp=".json_encode($j85a));
+list(,$j85b) = fpost("$BASE/public/dashboard/sections/profile.php",['name'=>'Valid Driver','phone'=>'abc','car_model'=>'Leaf','car_full_capacity_kwh'=>40,'charger_preference'=>'ac_22kw'],$CSRF_TOKENS[$dc],$dc);
+rep('85b. driver profile: malformed phone rejected', ($j85b['status'] ?? '') === 'error' && strpos($j85b['message'] ?? '', 'phone') !== false, json_encode($j85b));
+list(,$j85c) = fpost("$BASE/public/dashboard/sections/profile.php",['name'=>'Valid Driver','phone'=>'+977 9812345678','car_model'=>'Leaf','car_full_capacity_kwh'=>1500,'charger_preference'=>'ac_22kw'],$CSRF_TOKENS[$dc],$dc);
+rep('85c. driver profile: battery 1500 kWh rejected', ($j85c['status'] ?? '') === 'error' && strpos($j85c['message'] ?? '', 'between') !== false, json_encode($j85c));
+list($c85d,$j85d) = fpost("$BASE/public/dashboard/sections/profile.php",['name'=>'Driver One','phone'=>'+977 9812345678','car_model'=>'Leaf','car_full_capacity_kwh'=>40,'charger_preference'=>'ac_22kw'],null,$dc);
+rep('85d. driver profile without token -> 403', $c85d === 403, 'code='.$c85d);
+$drvAfterReject = q($db,"SELECT name,phone FROM users WHERE email='driver1@example.com'")[0];
+rep('85e. rejected POSTs wrote nothing', $drvAfterReject['name']===$drv0['name'] && $drvAfterReject['phone']==$drv0['phone'], 'name='.json_encode($drvAfterReject['name']).' phone='.var_export($drvAfterReject['phone'],true));
+list($c85f,$j85f) = fpost("$BASE/public/dashboard/sections/profile.php",['name'=>$drv0['name'],'phone'=>$drv0['phone'] ?? '','car_model'=>$drv0['car_model'],'car_full_capacity_kwh'=>$drv0['car_full_capacity_kwh'],'charger_preference'=>$drv0['charger_preference']],$CSRF_TOKENS[$dc],$dc);
+rep('85f. driver profile: valid update accepted', ($c85f === 200) && ($j85f['status'] ?? '') === 'success', "code=$c85f resp=".json_encode($j85f));
+
+// 86: owner profile (public/dashboard/owner_sections/profile.php self-POST)
+$own0 = q($db,"SELECT description,company_name,name,phone,bank_account_number,bank_name,account_holder_name FROM owners WHERE email='owner1@example.com'")[0];
+list(,$j86a) = fpost("$BASE/public/dashboard/owner_sections/profile.php",['name'=>'O','company_name'=>'Owner Corp','phone'=>'+977 9812345678','description'=>'','bank_account_number'=>'','bank_name'=>'','account_holder_name'=>''],$CSRF_TOKENS[$oc],$oc);
+rep('86a. owner profile: 1-char contact person rejected', ($j86a['status'] ?? '') === 'error' && strpos($j86a['message'] ?? '', 'between 2 and 100') !== false, json_encode($j86a));
+list(,$j86b) = fpost("$BASE/public/dashboard/owner_sections/profile.php",['name'=>'Owner One','company_name'=>'Owner Corp','phone'=>'not-a-phone'],$CSRF_TOKENS[$oc],$oc);
+rep('86b. owner profile: malformed phone rejected', ($j86b['status'] ?? '') === 'error' && strpos($j86b['message'] ?? '', 'phone') !== false, json_encode($j86b));
+list(,$j86c) = fpost("$BASE/public/dashboard/owner_sections/profile.php",['name'=>'Owner One','company_name'=>'Owner Corp','phone'=>'+977 9812345678','bank_account_number'=>'1234'],$CSRF_TOKENS[$oc],$oc);
+rep('86c. owner profile: 4-digit bank account rejected', ($j86c['status'] ?? '') === 'error' && strpos($j86c['message'] ?? '', 'digits') !== false, json_encode($j86c));
+list(,$j86d) = fpost("$BASE/public/dashboard/owner_sections/profile.php",['name'=>'Owner One','company_name'=>str_repeat('C', 151),'phone'=>'+977 9812345678'],$CSRF_TOKENS[$oc],$oc);
+rep('86d. owner profile: company_name >150 rejected', ($j86d['status'] ?? '') === 'error' && strpos($j86d['message'] ?? '', '150') !== false, json_encode($j86d));
+list($c86e,$j86e) = fpost("$BASE/public/dashboard/owner_sections/profile.php",['name'=>'Owner One'],null,$oc);
+rep('86e. owner profile without token -> 403', $c86e === 403, 'code='.$c86e);
+list($c86f,$j86f) = fpost("$BASE/public/dashboard/owner_sections/profile.php",['name'=>$own0['name'],'phone'=>$own0['phone'],'company_name'=>$own0['company_name'],'description'=>$own0['description'],'bank_account_number'=>($own0['bank_account_number'] ?? ''),'bank_name'=>($own0['bank_name'] ?? ''),'account_holder_name'=>($own0['account_holder_name'] ?? '')],$CSRF_TOKENS[$oc],$oc);
+rep('86f. owner profile: valid restore accepted', $c86f === 200 && ($j86f['status'] ?? '') === 'success', "code=$c86f resp=".json_encode($j86f));
+
+// 87: station create — charger type/wattage gates + positive pass-through (audit row 8)
+$j87a = api('POST', "$BASE/api/stations.php", $oc, ['name' => 'VALCHK Stn', 'description' => 'suite', 'latitude' => 27.72, 'longitude' => 85.33, 'address' => 'Val Rd', 'city' => 'Kathmandu', 'chargers' => [['type' => 'DC Fast', 'wattage' => 400]]]);
+rep('87a. station: wattage 400kW rejected', ($j87a['status'] ?? '') === 'error' && strpos($j87a['message'] ?? '', 'between 1 and 350') !== false, json_encode($j87a));
+$j87b = api('POST', "$BASE/api/stations.php", $oc, ['name' => 'VALCHK Stn', 'description' => 'suite', 'latitude' => 27.72, 'longitude' => 85.33, 'address' => 'Val Rd', 'city' => 'Kathmandu', 'chargers' => [['type' => 'Nuclear Fusion', 'wattage' => 50]]]);
+rep('87b. station: unknown charger type rejected', ($j87b['status'] ?? '') === 'error' && strpos($j87b['message'] ?? '', 'Invalid charger type') !== false, json_encode($j87b));
+$j87c = api('POST', "$BASE/api/stations.php", $oc, ['name' => 'VALCHK Stn', 'description' => 'suite', 'latitude' => 27.72, 'longitude' => 85.33, 'address' => 'Val Rd', 'city' => 'Kathmandu', 'chargers' => []]);
+rep('87c. station: zero chargers rejected', ($j87c['status'] ?? '') === 'error' && strpos($j87c['message'] ?? '', 'between 1 and 50') !== false, json_encode($j87c));
+$valCount = (int) q($db, "SELECT COUNT(*) c FROM stations WHERE name='VALCHK Stn'")[0]['c'];
+rep('87d. rejected creates wrote no rows', $valCount === 0, 'rows=' . $valCount);
+$j87e = api('POST', "$BASE/api/stations.php", $oc, ['name' => 'VALCHK Stn', 'description' => 'suite', 'latitude' => 27.72, 'longitude' => 85.33, 'address' => 'Val Rd', 'city' => 'Kathmandu', 'chargers' => [['type' => 'DC Fast', 'wattage' => 50], ['type' => 'AC 7.4kW', 'wattage' => 7.4]]]);
+$valStId = intval($j87e['data']['station_id'] ?? 0);
+$valCh = q($db, "SELECT charger_type, wattage_kw FROM chargers WHERE station_id=?", [$valStId]);
+rep('87e. valid create: chargers persisted as submitted', ($j87e['status'] ?? '') === 'success' && $valStId > 0 && count($valCh) === 2, json_encode($valCh));
+q($db, "DELETE FROM chargers WHERE station_id=?", [$valStId]);
+q($db, "DELETE FROM stations WHERE id=?", [$valStId]);
+
+// 88: ADMIN PROFILE (public/dashboard/admin_sections/profile.php) — own row + jar,
+// same proven admin-login pattern as the 78 support block above.
+$vt = __DIR__ . '/vt.txt'; @unlink($vt);
+$db->prepare("INSERT INTO admins (email, password, name, role) VALUES (?, ?, ?, 'super_admin')
+              ON DUPLICATE KEY UPDATE password = VALUES(password), name = VALUES(name)")
+   ->execute(['valtest-admin@evcharge.com', password_hash('AdminTest@123', PASSWORD_BCRYPT), 'Val Test Admin']);
+api('POST', "$BASE/api/auth/login.php", $vt, ['email' => 'valtest-admin@evcharge.com', 'password' => 'AdminTest@123', 'user_type' => 'admin']);
+csrfFor($BASE, $vt, 'public/dashboard/admin.php', true); // login rotated the CSRF token
+list(,$j88a) = fpost("$BASE/public/dashboard/admin_sections/profile.php", ['name' => 'A', 'phone' => '+977 9812345678'], $CSRF_TOKENS[$vt], $vt);
+rep('88a. admin profile: 1-char name rejected', ($j88a['status'] ?? '') === 'error' && strpos($j88a['message'] ?? '', 'between 2 and 100') !== false, json_encode($j88a));
+list(,$j88b) = fpost("$BASE/public/dashboard/admin_sections/profile.php", ['name' => 'Val Admin', 'phone' => 'abc'], $CSRF_TOKENS[$vt], $vt);
+rep('88b. admin profile: malformed phone rejected', ($j88b['status'] ?? '') === 'error' && strpos($j88b['message'] ?? '', 'phone') !== false, json_encode($j88b));
+list(,$j88c) = fpost("$BASE/public/dashboard/admin_sections/profile.php", ['name' => 'Val Admin', 'current_password' => 'WrongPass@123', 'new_password' => 'NewAdmin@123', 'confirm_password' => 'NewAdmin@123'], $CSRF_TOKENS[$vt], $vt);
+rep('88c. admin profile: wrong current password rejected', ($j88c['status'] ?? '') === 'error' && strpos($j88c['message'] ?? '', 'incorrect') !== false, json_encode($j88c));
+list(,$j88d) = fpost("$BASE/public/dashboard/admin_sections/profile.php", ['name' => 'Val Admin', 'current_password' => 'AdminTest@123', 'new_password' => 'NewAdmin@123', 'confirm_password' => 'Other@123'], $CSRF_TOKENS[$vt], $vt);
+rep('88d. admin profile: confirm mismatch rejected', ($j88d['status'] ?? '') === 'error' && strpos($j88d['message'] ?? '', 'do not match') !== false, json_encode($j88d));
+list(,$j88e) = fpost("$BASE/public/dashboard/admin_sections/profile.php", ['name' => 'Val Admin Updated', 'phone' => '+977 9812345678', 'current_password' => 'AdminTest@123', 'new_password' => 'NewAdmin@123', 'confirm_password' => 'NewAdmin@123'], $CSRF_TOKENS[$vt], $vt);
+$adm88 = q($db, "SELECT name, password FROM admins WHERE email='valtest-admin@evcharge.com'")[0];
+rep('88f. admin profile: valid update stores new bcrypt hash', ($j88e['status'] ?? '') === 'success' && $adm88['name'] === 'Val Admin Updated' && password_verify('NewAdmin@123', $adm88['password']), json_encode($j88e));
+list($c88f,) = fpost("$BASE/public/dashboard/admin_sections/profile.php", ['name' => 'Val Admin Updated'], null, $vt);
+rep('88h. admin profile without token -> 403', $c88f === 403, 'code=' . $c88f);
+$vt2 = __DIR__ . '/vt2.txt'; @unlink($vt2);
+$admLoginNew = api('POST', "$BASE/api/auth/login.php", $vt2, ['email' => 'valtest-admin@evcharge.com', 'password' => 'NewAdmin@123', 'user_type' => 'admin']);
+rep('88i. admin login with NEW password succeeds', ($admLoginNew['status'] ?? '') === 'success', json_encode($admLoginNew));
+q($db, "DELETE FROM admins WHERE email='valtest-admin@evcharge.com'");
+@unlink($vt); @unlink($vt2);
 
 echo "DONE\n";

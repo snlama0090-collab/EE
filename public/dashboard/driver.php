@@ -45,6 +45,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
     <link rel="stylesheet" href="../assets/css/dashboard.css">
     <meta name="csrf-token" content="<?php echo htmlspecialchars(Csrf::token()); ?>">
     <script src="../assets/js/csrf.js"></script>
+    <script src="../assets/js/validators.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1038,6 +1039,17 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             
             const form = document.getElementById('driver-profile-form');
             const formData = new FormData(form);
+
+            // Server mirrors these checks (sections/profile.php) - fail fast client-side.
+            var AV = window.AuthValidators || {};
+            var nameV = (form.elements.name.value || '').trim();
+            var phoneV = (form.elements.phone.value || '').trim();
+            var carModelV = (form.elements.car_model.value || '').trim();
+            var batteryV = form.elements.car_full_capacity_kwh.value;
+            if (AV.isLen && !AV.isLen(nameV, 2, 100)) { showAlert('Name must be between 2 and 100 characters.', 'error'); return; }
+            if (phoneV !== '' && AV.isValidPhone && !AV.isValidPhone(phoneV)) { showAlert('Enter a valid Nepali phone number (e.g., +977 98XXXXXXXX).', 'error'); return; }
+            if (carModelV.length > 100) { showAlert('Car model is too long (maximum 100 characters).', 'error'); return; }
+            if (AV.isNumInRange && !AV.isNumInRange(batteryV, 0.1, 999.99)) { showAlert('Battery capacity must be between 0.1 and 999.99 kWh.', 'error'); return; }
 
             try {
                 const response = await fetch('/EE/public/dashboard/sections/profile.php', {

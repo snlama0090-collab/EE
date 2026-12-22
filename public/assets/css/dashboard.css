@@ -1505,6 +1505,27 @@ body {
     color: var(--primary-foreground);
 }
 
+/* ===== SHARED FORM LAYOUT (driver/owner/admin profile + station forms) =====
+   Moved from owner.php's local <style> so every dashboard section form
+   (including the new admin profile form) shares the same grid. */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.form-full { grid-column: 1 / -1; }
+.form-control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.form-control-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--foreground);
+}
+
 /* ===== TOAST NOTIFICATIONS ===== */
 .toast-container {
     position: fixed;

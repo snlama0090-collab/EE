@@ -7,7 +7,7 @@ Auth::requireUserType('admin');
 Auth::requireProfileComplete(); // defensive symmetry; admins are never provisional
 
 // Server-side initial page — no flicker
-$allowed = ['overview', 'analytics', 'orders', 'customers', 'invoices', 'users', 'stations', 'reviews', 'reports', 'notifications', 'settings', 'support'];
+$allowed = ['overview', 'analytics', 'orders', 'customers', 'invoices', 'users', 'stations', 'reviews', 'reports', 'notifications', 'settings', 'support', 'profile'];
 $page = in_array($_GET['page'] ?? '', $allowed) ? $_GET['page'] : 'overview';
 
 // ponytail: project branding
@@ -40,6 +40,7 @@ $unread = (int) $notif['unread_count'];
     <link rel="stylesheet" href="../assets/css/dashboard.css">
     <meta name="csrf-token" content="<?php echo htmlspecialchars(Csrf::token()); ?>">
     <script src="../assets/js/csrf.js"></script>
+    <script src="../assets/js/validators.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -140,6 +141,9 @@ $unread = (int) $notif['unread_count'];
             </button>
             <button type="button" class="nav-btn<?php echo $page === 'settings' ? ' active' : ''; ?>" data-section="settings" onclick="loadSection('settings')">
                 <i class="fas fa-cog"></i> <span>Settings</span>
+            </button>
+            <button type="button" class="nav-btn<?php echo $page === 'profile' ? ' active' : ''; ?>" data-section="profile" onclick="loadSection('profile')">
+                <i class="fas fa-user-cog"></i> <span>Profile</span>
             </button>
             <button type="button" class="nav-btn<?php echo $page === 'support' ? ' active' : ''; ?>" data-section="support" onclick="loadSection('support')">
                 <i class="fas fa-question-circle"></i> <span>Support</span>
@@ -405,6 +409,43 @@ $unread = (int) $notif['unread_count'];
                 showToast(res.message || 'Failed to issue warning.', 'error');
             }
         }).catch(function () { showToast('Network error — try again.', 'error'); });
+    }
+
+    // --- admin profile (admin_sections/profile.php) ---
+    async function saveAdminProfile(event) {
+        event.preventDefault();
+        const form = document.getElementById('admin-profile-form');
+        // Server mirrors these checks (admin_sections/profile.php) - fail fast client-side.
+        var AV = window.AuthValidators || {};
+        var nameV = (form.elements.name.value || '').trim();
+        var phoneV = (form.elements.phone.value || '').trim();
+        var currentPw = form.elements.current_password.value;
+        var newPw = form.elements.new_password.value;
+        var confirmPw = form.elements.confirm_password.value;
+        if (AV.isLen && !AV.isLen(nameV, 2, 100)) { showToast('Name must be between 2 and 100 characters.', 'error'); return; }
+        if (phoneV !== '' && AV.isValidPhone && !AV.isValidPhone(phoneV)) { showToast('Enter a valid Nepali phone number (e.g., +977 98XXXXXXXX).', 'error'); return; }
+        if (newPw !== '' && newPw.length < 8) { showToast('New password must be at least 8 characters.', 'error'); return; }
+        if (newPw !== '' && newPw.length > 128) { showToast('New password must be at most 128 characters.', 'error'); return; }
+        if (newPw !== confirmPw) { showToast('New password and confirmation do not match.', 'error'); return; }
+        if (newPw !== '' && currentPw === '') { showToast('Current password is required to change your password.', 'error'); return; }
+
+        try {
+            const response = await fetch('/EE/public/dashboard/admin_sections/profile.php', {
+                method: 'POST',
+                body: new FormData(form)
+            });
+            const data = await response.json();
+            if (data.status === 'success') {
+                showToast(data.message || 'Profile updated', 'success');
+                form.elements.current_password.value = '';
+                form.elements.new_password.value = '';
+                form.elements.confirm_password.value = '';
+            } else {
+                showToast(data.message || 'Failed to save profile', 'error');
+            }
+        } catch (e) {
+            showToast('Network error — try again.', 'error');
+        }
     }
 
     function logout() {

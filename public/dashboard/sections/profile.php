@@ -21,10 +21,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $car_model = sanitize($_POST['car_model'] ?? '');
     $car_full_capacity_kwh = floatval($_POST['car_full_capacity_kwh'] ?? 50.0);
     $charger_preference = sanitize($_POST['charger_preference'] ?? 'ac_22kw');
-    
-    if (empty($name)) {
-        echo json_encode(['status' => 'error', 'message' => 'Name cannot be empty.']);
+
+    // Audit row 6: server-side mirror of the client checks. Bounds come from
+    // config.php so the DB column limits and client layers cannot drift.
+    $fail = function ($msg) {
+        echo json_encode(['status' => 'error', 'message' => $msg]);
         exit;
+    };
+    $name_len = mb_strlen($name);
+    if ($name_len < NAME_MIN_LENGTH || $name_len > NAME_MAX_LENGTH) {
+        $fail('Name must be between ' . NAME_MIN_LENGTH . ' and ' . NAME_MAX_LENGTH . ' characters.');
+    }
+    if ($phone !== '' && !validate_phone($phone)) {
+        $fail('Invalid phone number. Expected format: +977 98XXXXXXXX or 98XXXXXXXX.');
+    }
+    if ($car_model !== '' && mb_strlen($car_model) > CAR_MODEL_MAX_LENGTH) {
+        $fail('Car model is too long (maximum ' . CAR_MODEL_MAX_LENGTH . ' characters).');
+    }
+    if ($car_full_capacity_kwh < BATTERY_MIN_KWH || $car_full_capacity_kwh > BATTERY_MAX_KWH) {
+        $fail('Battery capacity must be between ' . BATTERY_MIN_KWH . ' and ' . BATTERY_MAX_KWH . ' kWh.');
+    }
+    // Values of the form select (owner.php-visible preference picker).
+    $preferences = ['any', 'dc_fast', 'ac_22kw', 'ac_11kw', 'ac_7kw'];
+    if (!in_array($charger_preference, $preferences, true)) {
+        $fail('Invalid charger preference.');
     }
     
     try {

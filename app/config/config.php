@@ -93,6 +93,22 @@ define('PASSWORD_MAX_LENGTH', 128);
 define('NAME_MIN_LENGTH', 2);
 define('NAME_MAX_LENGTH', 100);
 
+// Shared profile/station field rules (audit Areas 2-3): every server check and
+// the validators.js client mirror read these, so the layers cannot drift.
+// Bounds mirror the database column limits (database/schema.sql).
+define('BATTERY_MIN_KWH', 0.1);          // users.car_full_capacity_kwh is DECIMAL(5,2)
+define('BATTERY_MAX_KWH', 999.99);       // column ceiling - 1000 itself would not fit
+define('CAR_MODEL_MAX_LENGTH', 100);     // users.car_model VARCHAR(100)
+define('COMPANY_NAME_MAX_LENGTH', 150);  // owners.company_name VARCHAR(150)
+define('BANK_ACCOUNT_MIN_DIGITS', 5);
+define('BANK_ACCOUNT_MAX_DIGITS', 20);
+define('STATION_NAME_MAX_LENGTH', 150);      // stations.name VARCHAR(150)
+define('STATION_ADDRESS_MAX_LENGTH', 255);   // stations.address VARCHAR(255)
+define('STATION_CITY_MAX_LENGTH', 50);       // stations.city VARCHAR(50)
+define('CHARGER_WATTAGE_MIN_KW', 1);
+define('CHARGER_WATTAGE_MAX_KW', 350);       // mirrors the owner station form input max
+define('CHARGER_TYPES', ['DC Fast', 'AC 22kW', 'AC 11kW', 'AC 7.4kW', 'GB/T Fast DC']);
+
 // ===== FEATURE FLAGS =====
 // Client ID is public but environment-specific — keep it in .env (see .env.example).
 define('GOOGLE_CLIENT_ID', $_ENV['GOOGLE_CLIENT_ID'] ?? '');

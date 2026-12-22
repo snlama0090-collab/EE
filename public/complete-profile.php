@@ -179,7 +179,7 @@ button:disabled{opacity:.6;cursor:default}
 <?php if ($role === 'driver'): ?>
     chk(val('car_model') !== '', 'car_model', 'Car model is required');
     var bat = (sel.value === 'other') ? parseFloat(val('battery_other')) : parseFloat(sel.value);
-    chk(!isNaN(bat) && bat > 0, 'battery_capacity', 'Battery capacity must be a positive number');
+    chk(!isNaN(bat) && bat > 0 && bat <= 999.99, 'battery_capacity', 'Battery capacity must be between 0.1 and 999.99 kWh'); // server: BATTERY_MAX_KWH
     var payload = { action: 'complete_profile', name: name, phone: val('phone'), terms: document.getElementById('terms').checked,
                     car_model: val('car_model'), battery_capacity: bat };
 <?php else: ?>

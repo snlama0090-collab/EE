@@ -68,8 +68,16 @@ if ($user_type === 'driver') {
         echo json_encode(['status' => 'error', 'message' => 'Car model is required']);
         exit;
     }
-    if ($battery <= 0) {
-        echo json_encode(['status' => 'error', 'message' => 'Battery capacity must be a positive number']);
+    if (mb_strlen($car_model) > CAR_MODEL_MAX_LENGTH) {
+        echo json_encode(['status' => 'error', 'message' => 'Car model is too long (maximum ' . CAR_MODEL_MAX_LENGTH . ' characters)']);
+        exit;
+    }
+    if ($battery < BATTERY_MIN_KWH) {
+        echo json_encode(['status' => 'error', 'message' => 'Battery capacity must be between ' . BATTERY_MIN_KWH . ' and ' . BATTERY_MAX_KWH . ' kWh']);
+        exit;
+    }
+    if ($battery > BATTERY_MAX_KWH) { // DECIMAL(5,2) column ceiling
+        echo json_encode(['status' => 'error', 'message' => 'Battery capacity must be at most ' . BATTERY_MAX_KWH . ' kWh']);
         exit;
     }
 } elseif ($user_type === 'owner') {
@@ -78,6 +86,10 @@ if ($user_type === 'driver') {
 
     if ($company === '') {
         echo json_encode(['status' => 'error', 'message' => 'Company name is required']);
+        exit;
+    }
+    if (mb_strlen($company) > COMPANY_NAME_MAX_LENGTH) {
+        echo json_encode(['status' => 'error', 'message' => 'Company name is too long (maximum ' . COMPANY_NAME_MAX_LENGTH . ' characters)']);
         exit;
     }
     if (!preg_match('/^[0-9]{5,20}$/', $bank)) {

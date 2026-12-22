@@ -45,29 +45,15 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
     <link rel="stylesheet" href="../assets/css/dashboard.css">
     <meta name="csrf-token" content="<?php echo htmlspecialchars(Csrf::token()); ?>">
     <script src="../assets/js/csrf.js"></script>
+    <script src="../assets/js/validators.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
         /* Owner-specific overrides */
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-        .form-full { grid-column: 1 / -1; }
-        .form-control-group { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 6px;
-        }
-        .form-control-group label { 
-            font-size: 13px; 
-            font-weight: 600;
-            color: var(--foreground);
-        }
+        /* .form-grid/.form-full/.form-control-group live in dashboard.css now
+           (shared with the driver/admin profile forms). */
         .charger-config-row {
             display: flex; gap: 8px; align-items: center; margin-bottom: 8px;
         }
@@ -532,6 +518,14 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
             const longitude = document.getElementById('lon-input').value;
             const address = document.getElementById('address-input').value;
             const city = document.getElementById('city-input').value;
+
+            // Server mirrors these checks (api/stations.php POST/PUT) - fail fast client-side.
+            if (name.trim().length < 2 || name.trim().length > 150) { showAlert('Station name must be between 2 and 150 characters.', 'error'); return; }
+            if (address.trim() === '' || address.trim().length > 255) { showAlert('Street address is required (max 255 characters).', 'error'); return; }
+            if (city.trim() === '' || city.trim().length > 50) { showAlert('City is required (max 50 characters).', 'error'); return; }
+            var latV = parseFloat(latitude), lonV = parseFloat(longitude);
+            if (isNaN(latV) || latV < -90 || latV > 90 || isNaN(lonV) || lonV < -180 || lonV > 180) { showAlert('Invalid coordinates picked on the map.', 'error'); return; }
+
             const chargers = [];
             const container = document.getElementById('chargers-builder-container');
             const rows = container.querySelectorAll('.charger-config-row');
@@ -539,11 +533,15 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
                 showAlert('Please add at least one charger to this station.', 'error');
                 return;
             }
+            var badWattage = false;
             rows.forEach(row => {
                 const selects = row.querySelectorAll('select');
                 const inputs = row.querySelectorAll('input');
+                var wattV = parseFloat(inputs[0].value);
+                if (isNaN(wattV) || wattV < 1 || wattV > 350) { badWattage = true; } // server: CHARGER_WATTAGE_MIN/MAX_KW
                 chargers.push({ type: selects[0].value, wattage: inputs[0].value });
             });
+            if (badWattage) { showAlert('Every charger wattage must be between 1 and 350 kW.', 'error'); return; }
             const data = { name, description, latitude, longitude, address, city, chargers };
             try {
                 const response = await fetch('/EE/api/stations.php', {
@@ -791,6 +789,21 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
             event.preventDefault();
             const form = document.getElementById('owner-profile-form');
             const formData = new FormData(form);
+
+            // Server mirrors these checks (owner_sections/profile.php) - fail fast client-side.
+            var AV = window.AuthValidators || {};
+            var nameV = (form.elements.name.value || '').trim();
+            var phoneV = (form.elements.phone.value || '').trim();
+            var companyV = (form.elements.company_name.value || '').trim();
+            var bankV = (form.elements.bank_account_number.value || '').trim();
+            var bankNameV = (form.elements.bank_name.value || '').trim();
+            var holderV = (form.elements.account_holder_name.value || '').trim();
+            if (AV.isLen && !AV.isLen(nameV, 2, 100)) { showAlert('Contact person name must be between 2 and 100 characters.', 'error'); return; }
+            if (companyV === '' || companyV.length > 150) { showAlert('Company name is required (max 150 characters).', 'error'); return; }
+            if (AV.isValidPhone && !AV.isValidPhone(phoneV)) { showAlert('Enter a valid Nepali phone number (e.g., +977 98XXXXXXXX).', 'error'); return; }
+            if (bankV !== '' && AV.isValidBankAccount && !AV.isValidBankAccount(bankV)) { showAlert('Bank account must be 5-20 digits.', 'error'); return; }
+            if (bankNameV.length > 100 || holderV.length > 100) { showAlert('Bank name and account holder name are limited to 100 characters.', 'error'); return; }
+
             try {
                 const response = await fetch('/EE/public/dashboard/owner_sections/profile.php', {
                     method: 'POST',

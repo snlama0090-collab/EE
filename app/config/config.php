@@ -24,6 +24,12 @@ define('GMAIL_APP_PASSWORD', $_ENV['GMAIL_APP_PASSWORD'] ?? '');
 define('PAYMENT_DRIVER', $_ENV['PAYMENT_DRIVER'] ?? 'simulated');   // simulated | khalti
 define('KHALTI_BASE_URL', $_ENV['KHALTI_BASE_URL'] ?? 'https://dev.khalti.com/api/v2/'); // live: https://khalti.com/api/v2/
 define('KHALTI_SECRET_KEY', $_ENV['KHALTI_SECRET_KEY'] ?? '');
+/* ===== PAYMENT GATEWAY (eSewa) ===== */
+define('ESEWA_BASE_URL', $_ENV['ESEWA_BASE_URL'] ?? 'https://rc-epay.esewa.com.np/api/epay/main/v2/');
+define('ESEWA_FORM_URL', $_ENV['ESEWA_FORM_URL'] ?? 'https://rc-epay.esewa.com.np/api/epay/main/v2/form');
+define('ESEWA_STATUS_URL', $_ENV['ESEWA_STATUS_URL'] ?? 'https://rc.esewa.com.np/api/epay/transaction/status/');
+define('ESEWA_PRODUCT_CODE', $_ENV['ESEWA_PRODUCT_CODE'] ?? '');
+define('ESEWA_SECRET_KEY', $_ENV['ESEWA_SECRET_KEY'] ?? '');
 
 // ===== DATABASE CONFIGURATION =====
 // Reads from environment variables (PandaStack injects these); falls back to local defaults.
@@ -49,7 +55,10 @@ define('APP_URL', 'http://localhost/EE');
 define('SESSION_TIMEOUT', 3600); // 1 hour in seconds
 // MUST become true before any real (non-localhost) deployment — without
 // HTTPS the session cookie travels in cleartext and is interceptable.
-define('SESSION_COOKIE_SECURE', false); // Set to true for HTTPS only
+define('SESSION_COOKIE_SECURE', false); // Set to true for HTTPS production deployments.
+// When true, the session cookie will only be sent over HTTPS connections.
+// For local XAMPP development without HTTPS, keep false.
+// NOTE: Setting this to true without HTTPS will break all session functionality.
 define('SESSION_COOKIE_HTTPONLY', true);
 define('SESSION_COOKIE_SAMESITE', 'Lax');
 

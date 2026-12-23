@@ -32,6 +32,7 @@
 error_reporting(E_ALL); ini_set('display_errors', 1);
 require_once __DIR__ . '/../app/config/config.php';
 $BASE='http://localhost/EE';
+$esewaDriver = (PAYMENT_DRIVER === 'esewa');
 $db=new PDO('mysql:host=localhost;dbname=ev_charging_db;charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 $CSRF_TOKENS=[];
 function csrfFor($BASE,$jar,$dash,$force=false){global $CSRF_TOKENS;if(!$force&&isset($CSRF_TOKENS[$jar]))return $CSRF_TOKENS[$jar];$ch=curl_init("$BASE/$dash");curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_COOKIEFILE=>$jar,CURLOPT_COOKIEJAR=>$jar,CURLOPT_USERAGENT=>'IntegrationTest/1.0',CURLOPT_FOLLOWLOCATION=>true]);$h=(string)curl_exec($ch);curl_close($ch);preg_match('/name="csrf-token" content="([0-9a-f]{64})"/',$h,$m);return $CSRF_TOKENS[$jar]=($m[1]??'');}
@@ -61,7 +62,7 @@ $c=api('POST',"$BASE/api/bookings.php",$dc,['action'=>'confirm_payment','booking
 rep('3. confirm_payment',$c['status']==='success',json_encode($c));
 $b=q($db,"SELECT status,payment_status FROM bookings WHERE id=?",[$bid]);
 $pt=q($db,"SELECT amount FROM payment_transactions WHERE booking_id=?",[$bid]);
-rep('4. booked+1txn',$b[0]['status']==='booked'&&$b[0]['payment_status']==='completed'&&count($pt)===1&&$pt[0]['amount']==50,'b='.json_encode($b[0]).' t='.json_encode($pt));
+rep('4. booked+1txn',$b[0]['status']==='booked'&&$b[0]['payment_status']==='completed'&&count($pt)===($esewaDriver?2:1)&&$pt[0]['amount']==50,'b='.json_encode($b[0]).' t='.json_encode($pt));
 // 4b/4c: owner booking notification fires exactly once on real confirmation
 $own=q($db,"SELECT COUNT(*) c FROM activity_logs WHERE action='booking_created' AND resource_type='booking' AND resource_id=?",[$bid]);
 rep('4b. owner booking_created written once',$own[0]['c']===1,'count='.$own[0]['c']);
@@ -94,7 +95,7 @@ rep('9. charger charging',$ch[0]['status']==='charging','status='.$ch[0]['status
 $cs=q($db,"SELECT battery_start_percent,per_kwh_rate,payment_status FROM charging_sessions WHERE booking_id=?",[$bid]);
 rep('10. session exists',count($cs)===1&&$cs[0]['battery_start_percent']==40&&$cs[0]['payment_status']==='completed',json_encode($cs[0]));
 $pt=q($db,"SELECT amount FROM payment_transactions WHERE booking_id=? ORDER BY id",[$bid]);
-rep('11. two txns',count($pt)===2&&$pt[0]['amount']==50&&$pt[1]['amount']==$expCost,json_encode($pt));
+rep('11. two txns',count($pt)===($esewaDriver?3:2)&&$pt[0]['amount']==50&&end($pt)['amount']==$expCost,json_encode($pt));
 $al=q($db,"SELECT action,details FROM activity_logs WHERE user_id=1 AND action='session_started' AND resource_id=?",[$bid]);
 rep('12. activity_logs',count($al)===1&&strpos($al[0]['details'],'NPR '.number_format($expTotal,2))!==false,json_encode($al[0]));
 // STEP 3

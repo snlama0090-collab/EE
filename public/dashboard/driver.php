@@ -544,6 +544,26 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                                 window.location.href = data.payment_url;
                                 return;
                             }
+                            // eSewa mode: the API returned a signed auto-submit form \u2014
+                            // POST it to eSewa; lookup-verified on return.
+                            if (data.esewa_form) {
+                                const container = document.createElement('div');
+                                container.innerHTML = data.esewa_form;
+                                document.body.appendChild(container);
+                                const form = container.querySelector('form');
+                                if (form) form.submit();
+                                return;
+                            // Fallback visible button in case auto-submit is blocked
+                            // by CSP/JS: reveal a manual submit button inside the form.
+                            const fallbackBtn = form.querySelector('button');
+                            if (!fallbackBtn) {
+                                const btn = document.createElement('button');
+                                btn.type = 'submit';
+                                btn.style.cssText = 'margin-top: 12px; padding: 6px 12px;';
+                                btn.textContent = 'Pay via eSewa';
+                                form.appendChild(btn);
+                            }
+                            }
                             showConfirm(
                                 `Reservation Summary\nFee: NPR ${data.estimated_cost.toFixed(2)}\n\nProceed with payment?`,
                                 function() {

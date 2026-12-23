@@ -168,6 +168,43 @@ try {
                     ]
                 ]);
                 exit;
+                
+            }
+
+            elseif (PAYMENT_DRIVER === 'esewa') {
+                require_once __DIR__ . '/../app/helpers/EsewaPayment.php';
+
+                $gw = EsewaPayment::initiate($booking_id, BOOKING_BASE_FEE, 'EV Charging Reservation Fee');
+                if (!$gw['ok']) {
+                    // Gateway initiation failed \u2014 booking stays pending_payment and the
+                    // existing expiry flow (SessionTicker) cancels it and frees the charger.
+                    echo json_encode([
+                        'status' => 'error',
+                        'message' => $gw['error'],
+                        'data' => ['booking_id' => $booking_id]
+                    ]);
+                    exit;
+                }
+
+                // Pending transaction row: gateway_payment_id filled in by the
+                // lookup-verified completion (esewa-return.php), never before.
+                $stmt = $db->prepare("INSERT INTO payment_transactions
+                    (booking_id, payment_method, amount, currency, gateway_order_ref, status)
+                    VALUES (?, 'esewa', ?, 'NPR', ?, 'pending')");
+                $stmt->execute([$booking_id, BOOKING_BASE_FEE, $gw['transaction_uuid']]);
+
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Redirecting to eSewa for payment',
+                    'data' => [
+                        'booking_id' => $booking_id,
+                        'estimated_cost' => $total_cost,
+                        'currency' => 'NPR',
+                        'esewa_form' => $gw['form_html'],
+                        'payment_driver' => 'esewa'
+                    ]
+                ]);
+                exit;
             }
             
             echo json_encode([

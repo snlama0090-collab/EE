@@ -1228,6 +1228,17 @@ Owner-notes items **1 (station submit refresh)** and **4 (refresh icons)** were 
 - **Secrets**: sandbox secret key lives in `.env` only — never committed, never displayed; `.gitignore` coverage verified.
 - **Phase 2 (deferred)**: variable battery-% charging fee (`confirm_charging_payment`) on the same plumbing; helper needs only an optional order-ref prefix param.
 - **Status**: code shipped, suite green. **Real sandbox round-trip pending** operator-side `.env` keys (`PAYMENT_DRIVER=khalti` + `KHALTI_SECRET_KEY`) — manual sandbox verification (pay / abandon / idempotency / rollback) is the next milestone step.
+## 20. eSewa Payment Gateway — ePayment API v2 (hosted checkout form)
+
+- **Gateway choice**: eSewa ePayment API v2 added alongside Khalti; `PAYMENT_DRIVER=esewa` routes to `ESEWA_FORM_URL` with a signed auto-submit POST form.
+- **Driver gating**: `PAYMENT_DRIVER` in `.env` (`simulated` default | `khalti` | `esewa`), plus `ESEWA_FORM_URL`, `ESEWA_STATUS_URL`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`. Simulated mode unchanged — nothing is read, no code path changes.
+- **Scope**: flat Rs.50 reservation fee only. `initiate_payment` (esewa mode) → `EsewaPayment::initiate()` builds signed v2 form fields → inserts `payment_transactions` row `status='pending'` with `gateway_order_ref=transaction_uuid` → returns `esewa_form` HTML; front-end (`driver.php`) auto-submits the form, with a visible fallback submit button if CSP/JS blocks it.
+- **Completion**: `public/payment/esewa-return.php` — local HMAC re-computation (`total_amount,transaction_uuid,product_code` in signed_field_names order, raw binary `hash_hmac('sha256', ..., true)` then `base64_encode()`) then lookup-as-authority via `ESEWA_STATUS_URL`. Only literal `COMPLETE` status advances anything, plus amount guard (gateway paisa total vs expected). Status-guarded DB updates → idempotent no-ops on duplicates; mirrors simulated `confirm_payment` semantics (`booked`/`payment_status='completed'`). No CSRF token — documented by design (no authenticated form submission; gateway callback carries no session).
+- **Edge cases**: abandon/cancel/expire → txn `failed`-or-pending, booking stays `pending_payment`, existing SessionTicker expiry frees the charger; gateway-success-but-lost-callback → return-landing lookup still completes, pidx lookup re-runnable (reconciliation-ready); refunds: none — app T&C no-refund policy stands.
+- **New files**: `app/helpers/EsewaPayment.php` (initiate/lookup statics), `public/payment/esewa-return.php`. Modified: `api/bookings.php` (esewa branch after khalti, simulated path untouched), `driver.php` (auto-submit form + fallback button), `config.php` (5 eSewa defines).
+- **Secrets**: sandbox secret key lives in `.env` only — never committed, never displayed; `.env.example` uses placeholders; `.gitignore` coverage verified.
+- **Status**: code shipped, suite green (88 cases / 246 assertions PASS with `PAYMENT_DRIVER=esewa`). Real eSewa sandbox round-trip recommended before production using test buyer IDs `9711111111`–`9711111113`, Password `Test@123`, OTP `123456`.
+
 
 
 

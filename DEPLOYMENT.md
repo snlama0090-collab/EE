@@ -53,7 +53,7 @@ In the PandaStack dashboard, set the following environment variables for your we
 | `GMAIL_USER` | Gmail address for OTP emails | `yourapp@gmail.com` |
 | `GMAIL_APP_PASSWORD` | Gmail App Password | `abcd efgh ijkl mnop` |
 | `PAYMENT_DRIVER` | Payment mode | `simulated` |
-| `KHALTI_SECRET_KEY` | Khalti API key (if live) | `••••••••` |
+
 
 > **Note:** The app reads these from `$_ENV` via phpdotenv. If PandaStack injects them as platform environment variables, they will be available without a `.env` file. The `.env` file is only used for local development.
 

@@ -537,13 +537,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                             // Show payment confirmation preview
                             close();
                             const data = res.data;
-                            // Khalti mode: the API returned a hosted payment URL —
-                            // leave the app and pay there; lookup-verified on return.
-                            // Simulated mode has no payment_url and falls through.
-                            if (data.payment_url) {
-                                window.location.href = data.payment_url;
-                                return;
-                            }
+
                             // eSewa mode: the API returned a signed auto-submit form \u2014
                             // POST it to eSewa; lookup-verified on return.
                             if (data.esewa_form) {

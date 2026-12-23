@@ -20,10 +20,7 @@ if (file_exists($envDir . '/.env')) {
 define('GMAIL_USER', $_ENV['GMAIL_USER'] ?? '');
 define('GMAIL_APP_PASSWORD', $_ENV['GMAIL_APP_PASSWORD'] ?? '');
 
-/* ===== PAYMENT GATEWAY (Khalti) ===== */
-define('PAYMENT_DRIVER', $_ENV['PAYMENT_DRIVER'] ?? 'simulated');   // simulated | khalti
-define('KHALTI_BASE_URL', $_ENV['KHALTI_BASE_URL'] ?? 'https://dev.khalti.com/api/v2/'); // live: https://khalti.com/api/v2/
-define('KHALTI_SECRET_KEY', $_ENV['KHALTI_SECRET_KEY'] ?? '');
+define('PAYMENT_DRIVER', $_ENV['PAYMENT_DRIVER'] ?? 'simulated');   // simulated | esewa
 /* ===== PAYMENT GATEWAY (eSewa) ===== */
 define('ESEWA_BASE_URL', $_ENV['ESEWA_BASE_URL'] ?? 'https://rc-epay.esewa.com.np/api/epay/main/v2/');
 define('ESEWA_FORM_URL', $_ENV['ESEWA_FORM_URL'] ?? 'https://rc-epay.esewa.com.np/api/epay/main/v2/form');

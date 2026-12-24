@@ -190,15 +190,15 @@ foreach ($fv->fetchAll() as $f) $favorited[$f['station_id']] = true;
 <!-- Review modal (Phase 1) — JS lives in the shell (fragment scripts don't run via loadSection) -->
 <div id="review-modal" class="modal-overlay">
   <div class="modal-box">
-    <h3 style="margin:0 0 4px 0;">Rate this session</h3>
-    <div id="review-station" style="font-size:13px;color:var(--muted-foreground);margin-bottom:12px;"></div>
-    <div id="review-stars" style="display:flex;gap:6px;font-size:26px;cursor:pointer;margin-bottom:12px;">
+    <h3 class="review-modal-title">Rate this session</h3>
+    <div id="review-station" class="review-modal-station"></div>
+    <div id="review-stars" class="review-stars">
       <?php for ($i = 1; $i <= 5; $i++): ?>
-        <span data-star="<?php echo $i; ?>" onclick="setStars(<?php echo $i; ?>)" style="color:#d1d5db;">★</span>
+        <span data-star="<?php echo $i; ?>" onclick="setStars(<?php echo $i; ?>)" class="review-star">★</span>
       <?php endfor; ?>
     </div>
-    <textarea id="review-comment" rows="4" maxlength="1000" placeholder="How was the charging session?" style="width:100%;box-sizing:border-box;margin-bottom:12px;"></textarea>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
+    <textarea id="review-comment" class="review-comment" rows="4" maxlength="1000" placeholder="How was the charging session?"></textarea>
+    <div class="review-actions">
       <button class="btn btn-sm" onclick="closeReviewModal()">Cancel</button>
       <button class="btn btn-primary btn-sm" id="review-submit" onclick="submitReview()">Submit</button>
     </div>

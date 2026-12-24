@@ -16,6 +16,9 @@
     --accent-foreground: #18181b;
     --destructive: #ef4444;
     --destructive-foreground: #fafafa;
+    --gray: #6b7280;
+    --danger: #dc2626;
+    --light: #f9fafb;
     --success: #22c55e;
     --warning: #f59e0b;
     --info: #3b82f6;
@@ -43,6 +46,9 @@
     --accent-foreground: #fafafa;
     --card: #09090b;
     --card-foreground: #fafafa;
+    --gray: #a1a1aa;
+    --danger: #ef4444;
+    --light: #18181b;
 }
 
 *,
@@ -1083,6 +1089,11 @@ body {
     color: var(--destructive-foreground);
 }
 
+.btn-save {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary-foreground) 100%);
+    box-shadow: 0 4px 12px rgba(9, 9, 11, 0.3);
+}
+
 .btn-danger:hover {
     opacity: 0.9;
 }
@@ -1167,6 +1178,39 @@ body {
 .modal-actions .btn {
     min-width: 80px;
     justify-content: center;
+}
+
+/* Review modal */
+.review-modal-title {
+    margin: 0 0 4px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--foreground);
+}
+.review-modal-station {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    margin-bottom: 12px;
+}
+.review-stars {
+    display: flex;
+    gap: 6px;
+    font-size: 26px;
+    cursor: pointer;
+    margin-bottom: 12px;
+}
+.review-star {
+    color: #d1d5db;
+}
+.review-comment {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+}
+.review-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
 }
 
 /* ===== MODERN LISTING TABLE ===== */
@@ -1600,6 +1644,35 @@ body.page-transitioning {
 
 @keyframes spinner-rotate {
     to { transform: rotate(360deg); }
+}
+
+/* Skeleton loading states */
+.skeleton {
+    background: linear-gradient(90deg, var(--muted) 25%, var(--light) 50%, var(--muted) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite;
+    border-radius: var(--radius);
+}
+.skeleton-text {
+    height: 1rem;
+    margin-bottom: 0.75rem;
+}
+.skeleton-text.last {
+    margin-bottom: 0;
+    width: 60%;
+}
+.skeleton-avatar {
+    width: 40px;
+    height: 40px;
+}
+.skeleton-button {
+    height: 36px;
+    width: 120px;
+    margin-top: 1rem;
+}
+@keyframes skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
 }
 
 @keyframes toastSlideIn {

@@ -184,8 +184,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             currentSection = sectionName;
             const contentArea = document.getElementById('content-area');
 
-            // Show loading briefly
-            contentArea.innerHTML = '<div style="padding: 32px; text-align: center; color: #8E8E93;"><i class="fas fa-spinner fa-spin" style="font-size: 48px; display: block; margin-bottom: 16px;"></i><p>Loading...</p></div>';
+            // Show skeleton loading state
+            contentArea.innerHTML = '<div style="padding: 32px; text-align: center;"><div class="skeleton skeleton-avatar" style="margin: 0 auto 12px;"></div><div class="skeleton skeleton-text" style="width: 40%; margin: 0 auto 8px;"></div><div class="skeleton skeleton-text last" style="width: 60%; margin: 0 auto;"></div><div class="skeleton skeleton-button" style="margin: 0 auto;"></div></div>';
 
             // Update nav
             document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -206,7 +206,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                         <div style="padding: 32px; text-align: center; color: #FF3B30;">
                             <i class="fas fa-exclamation-circle" style="font-size: 48px; display: block; margin-bottom: 16px;"></i>
                             <p>Failed to load this section</p>
-                            <button onclick="loadSection('${sectionName}', true)" style="margin-top: 16px; padding: 8px 16px; background: #007AFF; color: white; border: none; border-radius: 8px; cursor: pointer;">Try Again</button>
+                            <button onclick="loadSection('${sectionName}', true)" class="btn btn-primary" style="margin-top: 16px;">Try Again</button>
                         </div>`;
                 });
         }

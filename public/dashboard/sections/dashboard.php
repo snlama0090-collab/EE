@@ -37,7 +37,7 @@ $active_bookings = $stmt->fetchAll();
 <!-- STATS OVERVIEW CARDS -->
 <div class="metrics-grid">
     <div class="metric-card">
-        <div class="metric-icon" style="color: #007AFF; background: rgba(0, 122, 255, 0.1);"><i class="fas fa-history"></i></div>
+        <div class="metric-icon" style="color: var(--primary); background: rgba(9, 9, 11, 0.1);"><i class="fas fa-history"></i></div>
         <div class="metric-info">
             <h3>My Bookings</h3>
             <p><?php echo $total_bookings; ?></p>
@@ -45,7 +45,7 @@ $active_bookings = $stmt->fetchAll();
     </div>
     
     <div class="metric-card success">
-        <div class="metric-icon" style="color: #FF3B30; background: rgba(255, 59, 48, 0.1);"><i class="fas fa-heart"></i></div>
+        <div class="metric-icon" style="color: var(--danger); background: rgba(220, 38, 38, 0.1);"><i class="fas fa-heart"></i></div>
         <div class="metric-info">
             <h3>Favorites</h3>
             <p><?php echo $total_favorites; ?> Stations</p>

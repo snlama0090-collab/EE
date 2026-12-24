@@ -321,7 +321,7 @@ CREATE TABLE payment_transactions (
     amount DECIMAL(10, 2),
     currency VARCHAR(3) DEFAULT 'NPR',
     
-    -- Payment Gateway (Khalti pidx/transaction id; generic so eSewa fits later)
+    -- Payment Gateway (eSewa transaction reference; generic so future gateways fit)
     gateway_order_ref VARCHAR(100),
     gateway_payment_id VARCHAR(100),
     gateway_signature VARCHAR(255),

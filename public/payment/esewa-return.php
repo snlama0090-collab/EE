@@ -130,7 +130,7 @@ if (!$txn) {
 }
 
 // Failure/pending paths render a plain status page (guest-safe — eSewa's server
-// callback may be the requester, with no session to redirect into a dashboard.
+// callback may be the requester, with no session to redirect into a dashboard).
  ?><!DOCTYPE html>
 <html lang="en">
 <head>

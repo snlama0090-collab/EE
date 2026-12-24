@@ -22,7 +22,6 @@ define('GMAIL_APP_PASSWORD', $_ENV['GMAIL_APP_PASSWORD'] ?? '');
 
 define('PAYMENT_DRIVER', $_ENV['PAYMENT_DRIVER'] ?? 'simulated');   // simulated | esewa
 /* ===== PAYMENT GATEWAY (eSewa) ===== */
-define('ESEWA_BASE_URL', $_ENV['ESEWA_BASE_URL'] ?? 'https://rc-epay.esewa.com.np/api/epay/main/v2/');
 define('ESEWA_FORM_URL', $_ENV['ESEWA_FORM_URL'] ?? 'https://rc-epay.esewa.com.np/api/epay/main/v2/form');
 define('ESEWA_STATUS_URL', $_ENV['ESEWA_STATUS_URL'] ?? 'https://rc.esewa.com.np/api/epay/transaction/status/');
 define('ESEWA_PRODUCT_CODE', $_ENV['ESEWA_PRODUCT_CODE'] ?? '');

@@ -52,7 +52,8 @@ In the PandaStack dashboard, set the following environment variables for your we
 | `DB_NAME` | Database name (auto-injected) | `ev_charging_db` |
 | `GMAIL_USER` | Gmail address for OTP emails | `yourapp@gmail.com` |
 | `GMAIL_APP_PASSWORD` | Gmail App Password | `abcd efgh ijkl mnop` |
-| `PAYMENT_DRIVER` | Payment mode | `simulated` |
+| `PAYMENT_DRIVER` | Payment mode | `simulated` or `esewa` |
+| `ESEWA_FORM_URL`, `ESEWA_STATUS_URL`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY` | eSewa ePay v2 config (only when `PAYMENT_DRIVER=esewa`) | see `.env.example` |
 
 
 > **Note:** The app reads these from `$_ENV` via phpdotenv. If PandaStack injects them as platform environment variables, they will be available without a `.env` file. The `.env` file is only used for local development.

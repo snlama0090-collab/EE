@@ -83,4 +83,4 @@ See [PROJECT_REPORT.md §11](PROJECT_REPORT.md) for the full audit matrix and ro
 
 ## License
 
-No license has been added yet.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.

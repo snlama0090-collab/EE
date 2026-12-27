@@ -332,6 +332,7 @@ $user_role = Auth::isLoggedIn() ? Auth::getCurrentUserType() : null;
     </footer>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="assets/js/location.js"></script>
     <script src="assets/js/landing.js"></script>
 </body>
 </html>

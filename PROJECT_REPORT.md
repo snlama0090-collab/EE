@@ -114,6 +114,7 @@ d:/Xampp/htdocs/EE/
 │   │   ├── css/
 │   │   │   └── dashboard.css # Dashboard layout, sidebar, cards, tables, modals, responsive
 │   │   ├── js/
+│   │   │   ├── location.js     # Shared Haversine distance (single source of truth)
 │   │   │   ├── modal.js      # Themed modal/alert/confirm system (IIFE)
 │   │   │   └── landing.js    # Landing page interactivity (map, tabs, location)
 │   │   └── img/              # Static images (default avatar, etc.)
@@ -669,6 +670,22 @@ Leave role-specific code (owner charger management, driver polling, admin modera
 **Effort:** ~4-6 hours for initial extraction. No functional change — purely organizational.
 
 ---
+
+### 6. 🟢 Distance calculation: Haversine (chosen, consolidated, tested)
+
+**Location:** `app/helpers/Location.php` (server), `public/assets/js/location.js` (shared client)
+
+**Decision:** Distance between two places is calculated with the **Haversine great-circle formula** (Earth radius 6371 km), exposed as:
+- Server: `Location::calculateDistance($lat1, $lon1, $lat2, $lon2)` + `Location::getNearbyLocations()` — used by `api/nearby-stations.php` and `api/stations.php`, with a SQL bounding-box pre-filter for performance.
+- Client: shared `calculateDistance()` in `assets/js/location.js`, included on both the landing page (`index.php`) and driver dashboard (`driver.php`).
+
+**Why Haversine:** city-scale discovery (Kathmandu Valley, ≤15 km radius), straight-line "as the crow flies" is what users expect, ~0.5% accurate, dependency-free, cheap. Alternatives rejected: Vincenty (millimeter ellipsoid precision — overkill), spherical law of cosines (floating-point cancellation on short distances — worse than Haversine), routing/distance-matrix APIs (driving distance ≠ straight-line; needs API key + latency — wrong abstraction for nearby discovery), MySQL spatial functions (adds spatial-index/schema dependency on a vanilla PDO DB). The SQL bounding box is a pre-filter only — Haversine corrects any imprecision as the final filter.
+
+**Consolidation:** the same Haversine logic previously existed in three places (`Location.php`, `landing.js`, inline in `driver.php`). Extracted to a single `assets/js/location.js` and included on both pages — one edit point for any future formula change.
+
+**Tests:** `tests/integration_test.php` §81 (checks 81a–81k) covers `calculateDistance()` (identical coords → 0, KTM↔Bha ≈11–13 km, KTM↔Pokhara ≈140–145 km, symmetry, null/non-numeric/empty validation) and `getNearbyLocations()` (radius filter, ascending sort, distance key populated, empty input).
+
+**Effort:** ~30 minutes (extraction + tests + docs).
 
 ### 5. 🟢 Hardcoded Currency Symbol and Pricing Values
 

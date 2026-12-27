@@ -18,6 +18,22 @@ class Location {
      * @return float Distance in kilometers
      */
     public static function calculateDistance($lat1, $lon1, $lat2, $lon2) {
+        // Validate inputs — reject null/empty/non-numeric/non-finite explicitly
+        // instead of silently producing NaN downstream.
+        foreach ([$lat1, $lon1, $lat2, $lon2] as $i => $v) {
+            if ($v === null || $v === '' || !is_numeric($v)) {
+                throw new \InvalidArgumentException(
+                    "Location coordinate #$i must be numeric, got " . var_export($v, true)
+                );
+            }
+            $v = (float) $v;
+            if (!is_finite($v)) {
+                throw new \InvalidArgumentException(
+                    "Location coordinate #$i must be finite, got " . var_export($v, true)
+                );
+            }
+        }
+
         // Convert degrees to radians
         $lat1Rad = deg2rad($lat1);
         $lon1Rad = deg2rad($lon1);

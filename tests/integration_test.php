@@ -1722,4 +1722,65 @@ rep('88i. admin login with NEW password succeeds', ($admLoginNew['status'] ?? ''
 q($db, "DELETE FROM admins WHERE email='valtest-admin@evcharge.com'");
 @unlink($vt); @unlink($vt2);
 
+// ===== 81: DISTANCE CALCULATION — Haversine unit coverage =====
+// Regression guard for app/helpers/Location.php (the only distance engine
+// used by nearby-stations.php + stations.php). Alternatives (Vincenty,
+// spherical law of cosines, routing APIs) rejected at city scale — Haversine
+// is the right trade-off (~0.5% accurate, dependency-free, cheap).
+require_once __DIR__ . '/../app/helpers/Location.php';
+
+// Kathmandu center
+define('KTM_LAT', 27.7172); define('KTM_LNG', 85.3240);
+// Bhaktapur (~10 km east of Kathmandu center)
+define('BHA_LAT', 27.6710); define('BHA_LNG', 85.4297);
+// Pokhara (~142 km west of Kathmandu, straight-line)
+define('POK_LAT', 28.2096); define('POK_LNG', 83.9856);
+
+// 81a: identical coordinates -> 0 km
+try { $d0 = Location::calculateDistance(KTM_LAT, KTM_LNG, KTM_LAT, KTM_LNG);
+    rep('81a. identical coords -> 0 km', $d0 === 0.0, 'got='.$d0); } catch (\Throwable $e) { rep('81a. identical coords -> 0 km', false, $e->getMessage()); }
+
+// 81b: Kathmandu -> Bhaktapur ~11-12 km
+try { $d1 = Location::calculateDistance(KTM_LAT, KTM_LNG, BHA_LAT, BHA_LNG);
+    rep('81b. KTM->BHA within 11-13 km', $d1 >= 11 && $d1 <= 13, 'got='.$d1.' km'); } catch (\Throwable $e) { rep('81b. KTM->BHA within 11-13 km', false, $e->getMessage()); }
+
+// 81c: Kathmandu -> Pokhara ~140-145 km
+try { $d2 = Location::calculateDistance(KTM_LAT, KTM_LNG, POK_LAT, POK_LNG);
+    rep('81c. KTM->POK within 140-145 km', $d2 >= 140 && $d2 <= 145, 'got='.$d2.' km'); } catch (\Throwable $e) { rep('81c. KTM->POK within 140-145 km', false, $e->getMessage()); }
+
+// 81d: symmetry — distance(a,b) === distance(b,a)
+try { $da = Location::calculateDistance(KTM_LAT, KTM_LNG, BHA_LAT, BHA_LNG);
+      $db_ = Location::calculateDistance(BHA_LAT, BHA_LNG, KTM_LAT, KTM_LNG);
+      rep('81d. symmetric', $da === $db_, 'a='.$da.' b='.$db_); } catch (\Throwable $e) { rep('81d. symmetric', false, $e->getMessage()); }
+
+// 81e: validation — null throws
+try { Location::calculateDistance(null, KTM_LNG, BHA_LAT, BHA_LNG); rep('81e. null lat throws', false, 'no exception'); }
+catch (\InvalidArgumentException $e) { rep('81e. null lat throws', true, $e->getMessage()); }
+
+// 81f: validation — non-numeric string throws
+try { Location::calculateDistance('abc', KTM_LNG, BHA_LAT, BHA_LNG); rep('81f. non-numeric lat throws', false, 'no exception'); }
+catch (\InvalidArgumentException $e) { rep('81f. non-numeric lat throws', true, $e->getMessage()); }
+
+// 81g: validation — empty string throws
+try { Location::calculateDistance('', KTM_LNG, BHA_LAT, BHA_LNG); rep('81g. empty lat throws', false, 'no exception'); }
+catch (\InvalidArgumentException $e) { rep('81g. empty lat throws', true, $e->getMessage()); }
+
+// 81h: getNearbyLocations — filters by radius, sorts ascending
+$stations = [
+    ['latitude' => KTM_LAT, 'longitude' => KTM_LNG, 'name' => 'At user location'],
+    ['latitude' => BHA_LAT, 'longitude' => BHA_LNG, 'name' => 'Bhaktapur ~10km'],
+    ['latitude' => POK_LAT, 'longitude' => POK_LNG, 'name' => 'Pokhara ~200km'],
+];
+$nearby = Location::getNearbyLocations($stations, KTM_LAT, KTM_LNG, 15);
+$names = array_column($nearby, 'name');
+$dists = array_column($nearby, 'distance');
+$isSorted = true; for ($i = 1; $i < count($dists); $i++) { if ($dists[$i] < $dists[$i-1]) { $isSorted = false; break; } }
+rep('81h. nearby: 15km radius keeps KTM+BHA, excludes POK', count($nearby) === 2 && in_array('Pokhara ~200km', $names, true) === false, 'count='.count($nearby).' names='.json_encode($names));
+rep('81i. nearby: sorted ascending by distance', $isSorted, 'dists='.json_encode($dists));
+rep('81j. nearby: distance key populated on each row', count($nearby) === 2 && isset($nearby[0]['distance']) && is_numeric($nearby[0]['distance']), 'row0='.json_encode($nearby[0] ?? []));
+
+// 81k: getNearbyLocations — empty input returns empty array
+$empty = Location::getNearbyLocations([], KTM_LAT, KTM_LNG, 15);
+rep('81k. empty station list -> empty array', $empty === [], 'count='.count($empty));
+
 echo "DONE\n";

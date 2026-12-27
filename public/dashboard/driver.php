@@ -162,6 +162,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
 
     <script src="../assets/js/modal.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../assets/js/location.js"></script>
     <script>
         let map = null;
         let userMarker = null;
@@ -409,11 +410,6 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             addStationsToMap(); filterStations();
         }
 
-        function calculateDistance(lat1, lon1, lat2, lon2) {
-            var R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
-            var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
-            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-        }
 
         function showStations() { var el = document.getElementById('stations-section'); if (el) el.style.display = 'flex'; }
 

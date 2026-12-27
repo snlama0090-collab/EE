@@ -1,0 +1,17 @@
+flowchart TD
+    Client["Browser / Client"]
+
+    subgraph Server ["Server — Apache / PHP (XAMPP)"]
+        API["API Endpoints<br/>(auth, bookings, stations)"]
+        Auth["Auth Helpers<br/>(sessions, access control)"]
+    end
+
+    DB[("MySQL Database<br/>ev_charging_db")]
+
+    Client --> API
+    API --> Auth
+    Auth --> DB
+    API --> DB
+
+    External["External Services<br/>OAuth · Payments · Maps"]
+    API -.-> External

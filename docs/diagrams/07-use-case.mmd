@@ -1,0 +1,59 @@
+usecase-beta
+    actor Driver
+    actor Owner("Station Owner")
+    actor Admin
+    actor Esewa("eSewa Gateway")
+
+    systemBoundary "WattPulse — EV Charging Station Finder"
+        UC_Register("Register Account")
+        UC_Verify("Verify Email via OTP")
+        UC_SignIn("Sign In")
+        UC_Search("Search Nearby Stations")
+        UC_Reserve("Reserve Charger")
+        UC_PayReserve("Pay Reservation Fee")
+        UC_Start("Start Charging Session")
+        UC_PayCharging("Pay Charging Fee")
+        UC_Stop("Stop Charging Early")
+        UC_Cancel("Cancel Booking")
+        UC_Review("Write Review")
+        UC_RegStation("Register Station")
+        UC_Charger("Manage Charger Status")
+        UC_Complete("Complete Charging Session")
+        UC_Analytics("View Financial Analytics")
+        UC_Reply("Reply to Review")
+        UC_Approve("Approve / Reject Station")
+        UC_Users("Manage Users")
+        UC_Moderate("Moderate Reviews")
+        UC_Reports("View Platform Reports")
+    end
+
+    Driver --> UC_Register
+    Driver --> UC_SignIn
+    Driver --> UC_Search
+    Driver --> UC_Reserve
+    Driver --> UC_Start
+    Driver --> UC_Stop
+    Driver --> UC_Cancel
+    Driver --> UC_Review
+
+    Owner --> UC_Register
+    Owner --> UC_SignIn
+    Owner --> UC_RegStation
+    Owner --> UC_Charger
+    Owner --> UC_Complete
+    Owner --> UC_Analytics
+    Owner --> UC_Reply
+
+    Admin --> UC_SignIn
+    Admin --> UC_Approve
+    Admin --> UC_Users
+    Admin --> UC_Moderate
+    Admin --> UC_Reports
+
+    Esewa --> UC_PayReserve
+    Esewa --> UC_PayCharging
+
+    UC_Reserve ..> : include UC_PayReserve
+    UC_Start ..> : include UC_PayCharging
+    UC_Register ..> : include UC_Verify
+    UC_Stop ..> : extend UC_Start

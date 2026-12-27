@@ -1,0 +1,22 @@
+flowchart TD
+
+    Driver["Driver"]
+
+    subgraph P3 ["Booking & Charging Session"]
+        B1(["1. Reserve charger"])
+        B2(["2. Confirm payment"])
+        B3(["3. Start charging"])
+        B4(["4. Stop / Complete"])
+    end
+
+    Driver -->|select charger| B1
+    B1 -->|booking created| B2
+    B2 -->|payment confirmed| B3
+    B3 -->|session started| B4
+    B4 -->|charger released| Driver
+
+    DS[("bookings / charging_sessions /<br/>payment_transactions")]
+    B1 -.-> DS
+    B2 -.-> DS
+    B3 -.-> DS
+    B4 -.-> DS

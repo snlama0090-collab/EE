@@ -1,0 +1,50 @@
+flowchart TD
+
+    Driver["Driver"]
+    Owner["Station Owner"]
+    Admin["Admin"]
+
+    subgraph P1 ["P1 — Authentication"]
+        A1(["login / register / OAuth"])
+    end
+
+    subgraph P2 ["P2 — Station Search"]
+        A2(["map + nearby stations"])
+    end
+
+    subgraph P3 ["P3 — Booking & Charging"]
+        A3(["reserve · pay · start / stop"])
+    end
+
+    subgraph P4 ["P4 — Station Management"]
+        A4(["register station · charger status"])
+    end
+
+    subgraph P5 ["P5 — Admin & Reports"]
+        A5(["approve stations · users · finance"])
+    end
+
+    Driver -->|register / login| A1
+    Driver -->|search stations| A2
+    Driver -->|reserve / pay / charge| A3
+    Owner -->|register / login| A1
+    Owner -->|register station / chargers| A4
+    Admin -->|login| A1
+    Admin -->|approve stations| A5
+
+    DS1[("users / owners / admins")]
+    DS2[("stations")]
+    DS3[("chargers")]
+    DS4[("bookings")]
+    DS5[("payment_transactions")]
+
+    A1 -.-> DS1
+    A2 -.-> DS2
+    A2 -.-> DS3
+    A3 -.-> DS4
+    A3 -.-> DS5
+    A4 -.-> DS2
+    A4 -.-> DS3
+    A5 -.-> DS1
+    A5 -.-> DS2
+    A5 -.-> DS5

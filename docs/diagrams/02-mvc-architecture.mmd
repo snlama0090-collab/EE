@@ -1,0 +1,20 @@
+flowchart TD
+    User["User"]
+
+    subgraph View ["View — public/"]
+        V["Pages + Dashboards<br/>(PHP, HTML, CSS, JS)"]
+    end
+
+    subgraph Controller ["Controller — api/"]
+        C["API Controllers<br/>(auth, bookings, stations)"]
+    end
+
+    subgraph Model ["Model — Database"]
+        M["MySQL Tables<br/>(PDO queries)"]
+    end
+
+    User --> View
+    View --> Controller
+    Controller --> Model
+    Model --> Controller
+    Controller --> View

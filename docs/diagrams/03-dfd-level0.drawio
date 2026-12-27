@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net" version="24.7.7">
+  <diagram id="d3" name="03 DFD Level 0">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ent_driver" value="Driver" style="rounded=0;whiteSpace=wrap;html=1;shadow=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="140" y="540" width="150" height="50" as="geometry" /></mxCell>
+        <mxCell id="ent_owner" value="Station Owner" style="rounded=0;whiteSpace=wrap;html=1;shadow=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="510" y="230" width="150" height="50" as="geometry" /></mxCell>
+        <mxCell id="ent_admin" value="Admin" style="rounded=0;whiteSpace=wrap;html=1;shadow=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="880" y="540" width="150" height="50" as="geometry" /></mxCell>
+        <mxCell id="proc0" value="0 · System" style="swimlane;rounded=1;arcSize=20;whiteSpace=wrap;html=1;startSize=28;fontSize=12;fontStyle=1;container=1;" vertex="1" parent="1"><mxGeometry x="460" y="530" width="250" height="70" as="geometry" /></mxCell>
+        <mxCell id="proc0_b" value="EV Charging Station Finder" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;" vertex="1" parent="proc0"><mxGeometry x="0" y="28" width="250" height="42" as="geometry" /></mxCell>
+        <mxCell id="f1" value="search, book, pay, charge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="ent_driver" target="proc0"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f2" value="results, confirmations, reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="proc0" target="ent_driver"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f3" value="register station, manage chargers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.4;exitY=1;exitDx=0;exitDy=0;entryX=0.4;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ent_owner" target="proc0"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f4" value="approvals, revenue" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.6;exitY=0;exitDx=0;exitDy=0;entryX=0.6;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="proc0" target="ent_owner"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f5" value="approve stations, manage users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="ent_admin" target="proc0"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f6" value="reports, user mgmt" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="proc0" target="ent_admin"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

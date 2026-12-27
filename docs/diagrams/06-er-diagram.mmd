@@ -1,0 +1,60 @@
+erDiagram
+    users ||--o{ bookings : "makes"
+    owners ||--o{ stations : "owns"
+    stations ||--o{ chargers : "has"
+    chargers ||--o{ bookings : "receives"
+    bookings ||--o| charging_sessions : "has"
+    bookings ||--o{ payment_transactions : "generates"
+    charging_sessions ||--o{ payment_transactions : "itemizes"
+
+    users {
+        int id PK
+        varchar email UK
+        varchar name
+        varchar phone
+    }
+
+    owners {
+        int id PK
+        varchar email UK
+        varchar company_name
+    }
+
+    stations {
+        int id PK
+        int owner_id FK
+        varchar name
+        decimal latitude
+        decimal longitude
+    }
+
+    chargers {
+        int id PK
+        int station_id FK
+        varchar charger_type
+        decimal wattage_kw
+    }
+
+    bookings {
+        int id PK
+        int user_id FK
+        int charger_id FK
+        enum status
+        decimal base_fee
+    }
+
+    charging_sessions {
+        int id PK
+        int booking_id UK, FK
+        decimal kwh_consumed
+        decimal electricity_cost
+    }
+
+    payment_transactions {
+        int id PK
+        int booking_id FK
+        int charging_session_id FK
+        varchar transaction_id UK
+        decimal amount
+        enum status
+    }

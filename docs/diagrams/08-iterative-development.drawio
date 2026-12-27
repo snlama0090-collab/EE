@@ -1,0 +1,31 @@
+<mxfile host="app.diagrams.net" version="24.7.7">
+  <diagram id="d8" name="08 Iterative Development">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="st_req" value="Requirements Analysis" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="505" y="105" width="160" height="50" as="geometry" /></mxCell>
+        <mxCell id="st_design" value="Design" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="770" y="215" width="160" height="50" as="geometry" /></mxCell>
+        <mxCell id="st_impl" value="Implementation" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="770" y="535" width="160" height="50" as="geometry" /></mxCell>
+        <mxCell id="st_test" value="Testing" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="505" y="655" width="160" height="50" as="geometry" /></mxCell>
+        <mxCell id="st_dep" value="Deployment" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="240" y="535" width="160" height="50" as="geometry" /></mxCell>
+        <mxCell id="st_review" value="Review and Feedback" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="240" y="215" width="160" height="50" as="geometry" /></mxCell>
+        <mxCell id="hub" value="Each iteration delivers a working increment of the system" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fillColor=#f5f5f5;" vertex="1" parent="1"><mxGeometry x="495" y="330" width="180" height="180" as="geometry" /></mxCell>
+        <mxCell id="it_header" value="WattPulse iterations" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="960" y="90" width="190" height="30" as="geometry" /></mxCell>
+        <mxCell id="it1" value="Iteration 1 — Auth: registration, OTP, Google sign-in" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;fillColor=#f5f5f5;" vertex="1" parent="1"><mxGeometry x="960" y="130" width="190" height="60" as="geometry" /></mxCell>
+        <mxCell id="it2" value="Iteration 2 — Stations and booking lifecycle" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;fillColor=#f5f5f5;" vertex="1" parent="1"><mxGeometry x="960" y="215" width="190" height="60" as="geometry" /></mxCell>
+        <mxCell id="it3" value="Iteration 3 — Payments: eSewa ePay v2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;fillColor=#f5f5f5;" vertex="1" parent="1"><mxGeometry x="960" y="300" width="190" height="60" as="geometry" /></mxCell>
+        <mxCell id="it4" value="Iteration 4 — Security hardening and UI polish" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;fillColor=#f5f5f5;" vertex="1" parent="1"><mxGeometry x="960" y="385" width="190" height="60" as="geometry" /></mxCell>
+        <mxCell id="e1" style="html=1;" edge="1" parent="1" source="st_req" target="st_design"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" style="html=1;" edge="1" parent="1" source="st_design" target="st_impl"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" style="html=1;" edge="1" parent="1" source="st_impl" target="st_test"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" style="html=1;" edge="1" parent="1" source="st_test" target="st_dep"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" style="html=1;" edge="1" parent="1" source="st_dep" target="st_review"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="next iteration" style="html=1;fontSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="st_review" target="st_req"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" style="html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="it1" target="it2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" style="html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="it2" target="it3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e9" style="html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="it3" target="it4"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

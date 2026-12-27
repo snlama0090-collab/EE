@@ -1,0 +1,15 @@
+flowchart TD
+    Driver["Driver"]
+    Owner["Station Owner"]
+    Admin["Admin"]
+
+    subgraph System ["EV Charging Station Finder"]
+        P(["System"])
+    end
+
+    Driver -->|search, book, pay, charge| P
+    Owner -->|register station, manage chargers| P
+    Admin -->|approve stations, manage users| P
+    P -->|results, confirmations, reports| Driver
+    P -->|approvals, revenue| Owner
+    P -->|reports, user mgmt| Admin

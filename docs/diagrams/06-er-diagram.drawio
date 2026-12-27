@@ -1,0 +1,111 @@
+<mxfile host="app.diagrams.net" version="24.7.7">
+  <diagram id="er" name="06 ER Diagram">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ent_users" value="users" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="90" y="120" width="120" height="36" as="geometry" /></mxCell>
+        <mxCell id="ent_bookings" value="bookings" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="500" y="120" width="120" height="36" as="geometry" /></mxCell>
+        <mxCell id="ent_cs" value="charging_sessions" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="880" y="120" width="120" height="36" as="geometry" /></mxCell>
+        <mxCell id="ent_owners" value="owners" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="420" width="120" height="36" as="geometry" /></mxCell>
+        <mxCell id="ent_chargers" value="chargers" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="500" y="420" width="120" height="36" as="geometry" /></mxCell>
+        <mxCell id="ent_pt" value="payment_transactions" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="880" y="420" width="120" height="36" as="geometry" /></mxCell>
+        <mxCell id="ent_stations" value="stations" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="280" y="650" width="120" height="36" as="geometry" /></mxCell>
+        <mxCell id="dia_makes" value="makes" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="280" y="110" width="90" height="56" as="geometry" /></mxCell>
+        <mxCell id="dia_has1" value="has" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="705" y="110" width="90" height="56" as="geometry" /></mxCell>
+        <mxCell id="dia_receives" value="receives" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="515" y="260" width="90" height="56" as="geometry" /></mxCell>
+        <mxCell id="dia_generates" value="generates" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="715" y="272" width="90" height="56" as="geometry" /></mxCell>
+        <mxCell id="dia_itemizes" value="itemizes" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="895" y="260" width="90" height="56" as="geometry" /></mxCell>
+        <mxCell id="dia_owns" value="owns" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="185" y="525" width="90" height="56" as="geometry" /></mxCell>
+        <mxCell id="dia_has2" value="has" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="405" y="525" width="90" height="56" as="geometry" /></mxCell>
+        <mxCell id="a_users_id" value="id (PK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=4;" vertex="1" parent="1"><mxGeometry x="10" y="125" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_users_email" value="email (UK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="100" y="60" width="100" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_users_name" value="name" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="40" y="190" width="70" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_users_phone" value="phone" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="140" y="190" width="80" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_bookings_id" value="id (PK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=4;" vertex="1" parent="1"><mxGeometry x="480" y="45" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_bookings_user_id" value="user_id (FK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="590" y="35" width="110" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_bookings_charger_id" value="charger_id (FK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="700" y="45" width="120" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_bookings_status" value="status" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="790" y="75" width="80" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_bookings_base_fee" value="base_fee" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="395" y="85" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_cs_id" value="id (PK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=4;" vertex="1" parent="1"><mxGeometry x="890" y="55" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_cs_booking_id" value="booking_id (UK, FK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="990" y="80" width="150" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_cs_kwh" value="kwh_consumed" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="1020" y="150" width="120" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_cs_cost" value="electricity_cost" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="1010" y="200" width="130" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_owners_id" value="id (PK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=4;" vertex="1" parent="1"><mxGeometry x="5" y="370" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_owners_email" value="email (UK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="5" y="480" width="100" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_owners_company" value="company_name" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="5" y="520" width="120" height="26" as="geometry" /></mxCell>        <mxCell id="a_pt_id" value="id (PK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=4;" vertex="1" parent="1"><mxGeometry x="1030" y="400" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_pt_txn" value="transaction_id (UK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="1000" y="450" width="140" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_pt_amount" value="amount" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="1030" y="500" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_pt_status" value="status" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="980" y="550" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_pt_booking_id" value="booking_id (FK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="840" y="580" width="130" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_pt_cs_id" value="charging_session_id (FK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="660" y="600" width="160" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_stations_id" value="id (PK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=4;" vertex="1" parent="1"><mxGeometry x="150" y="600" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_stations_owner_id" value="owner_id (FK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="440" y="640" width="120" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_stations_name" value="name" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="180" y="700" width="80" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_stations_lat" value="latitude" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="290" y="710" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_stations_lng" value="longitude" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="400" y="710" width="95" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_chargers_id" value="id (PK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fontStyle=4;" vertex="1" parent="1"><mxGeometry x="640" y="380" width="90" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_chargers_type" value="charger_type" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="660" y="430" width="110" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_chargers_wattage" value="wattage_kw" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="660" y="480" width="110" height="26" as="geometry" /></mxCell>
+        <mxCell id="a_chargers_station_id" value="station_id (FK)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="520" y="560" width="120" height="26" as="geometry" /></mxCell>
+        <mxCell id="c_makes_1" value="1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="225" y="112" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_makes_n" value="N" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="455" y="112" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_has1_1" value="1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="640" y="112" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_has1_n" value="0..1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="830" y="105" width="34" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_gen_1" value="1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="650" y="190" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_gen_n" value="N" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="830" y="340" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_item_1" value="1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="950" y="180" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_item_n" value="N" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="950" y="390" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_own_1" value="1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="160" y="490" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_own_n" value="N" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="255" y="600" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_has2_1" value="1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="415" y="615" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_has2_n" value="N" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="490" y="480" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_recv_1" value="1" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="570" y="390" width="22" height="22" as="geometry" /></mxCell>
+        <mxCell id="c_recv_n" value="N" style="text;html=1;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="570" y="200" width="22" height="22" as="geometry" /></mxCell>        <mxCell id="rel_makes_a" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_users" target="dia_makes"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_makes_b" style="endArrow=none;html=1;" edge="1" parent="1" source="dia_makes" target="ent_bookings"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_has1_a" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_bookings" target="dia_has1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_has1_b" style="endArrow=none;html=1;" edge="1" parent="1" source="dia_has1" target="ent_cs"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_gen_a" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_bookings" target="dia_generates"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_gen_b" style="endArrow=none;html=1;" edge="1" parent="1" source="dia_generates" target="ent_pt"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_item_a" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_cs" target="dia_itemizes"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_item_b" style="endArrow=none;html=1;" edge="1" parent="1" source="dia_itemizes" target="ent_pt"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_recv_a" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_chargers" target="dia_receives"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_recv_b" style="endArrow=none;html=1;" edge="1" parent="1" source="dia_receives" target="ent_bookings"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_own_a" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_owners" target="dia_owns"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_own_b" style="endArrow=none;html=1;" edge="1" parent="1" source="dia_owns" target="ent_stations"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_has2_a" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_stations" target="dia_has2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="rel_has2_b" style="endArrow=none;html=1;" edge="1" parent="1" source="dia_has2" target="ent_chargers"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_au_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_users" target="a_users_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_au_email" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_users" target="a_users_email"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_au_name" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_users" target="a_users_name"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_au_phone" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_users" target="a_users_phone"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ab_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_bookings" target="a_bookings_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ab_user_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_bookings" target="a_bookings_user_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ab_charger_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_bookings" target="a_bookings_charger_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ab_status" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_bookings" target="a_bookings_status"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ab_base_fee" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_bookings" target="a_bookings_base_fee"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ac_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_cs" target="a_cs_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ac_booking_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_cs" target="a_cs_booking_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ac_kwh" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_cs" target="a_cs_kwh"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ac_cost" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_cs" target="a_cs_cost"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ao_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_owners" target="a_owners_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ao_email" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_owners" target="a_owners_email"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ao_company" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_owners" target="a_owners_company"><mxGeometry relative="1" as="geometry" /></mxCell>        <mxCell id="e_ap_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_pt" target="a_pt_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ap_txn" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_pt" target="a_pt_txn"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ap_amount" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_pt" target="a_pt_amount"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ap_status" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_pt" target="a_pt_status"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ap_booking_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_pt" target="a_pt_booking_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_ap_cs_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_pt" target="a_pt_cs_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_as_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_stations" target="a_stations_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_as_owner_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_stations" target="a_stations_owner_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_as_name" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_stations" target="a_stations_name"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_as_lat" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_stations" target="a_stations_lat"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_as_lng" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_stations" target="a_stations_lng"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_acg_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_chargers" target="a_chargers_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_acg_type" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_chargers" target="a_chargers_type"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_acg_wattage" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_chargers" target="a_chargers_wattage"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_acg_station_id" style="endArrow=none;html=1;" edge="1" parent="1" source="ent_chargers" target="a_chargers_station_id"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -11,7 +11,7 @@ Drivers search an interactive map for nearby chargers, reserve one with a flat f
 ## Tech Stack
 
 - **Backend:** PHP 8.x (vanilla, PDO) — no framework
-- **Database:** MySQL 8.x (`ev_charging_db`, 17 tables)
+- **Database:** MySQL 8.x (`ev_charging_db`, 18 tables)
 - **Frontend:** HTML5, CSS3, vanilla JavaScript (AJAX partial loads)
 - **Maps:** Leaflet.js 1.9.4 + OpenStreetMap / Nominatim reverse geocoding
 - **Charts:** Chart.js 4.4.7 (owner/admin analytics)
@@ -28,6 +28,7 @@ Drivers search an interactive map for nearby chargers, reserve one with a flat f
 - ✅ **Admin moderation** — station approval/rejection workflow with activity logging
 - 📧 **OTP registration** — hashed, expiring, attempt-limited email codes
 - 🔔 **Notifications** — session started/stopped/expired events surfaced per-role
+- 🎫 **Support tickets** — driver/owner ticket submission with admin triage and threaded replies
 - ♻️ **Self-healing sessions** — `SessionTicker` auto-cancels expired bookings, recovers orphaned chargers, and auto-completes overdue sessions race-safely
 
 ## Setup
@@ -50,7 +51,7 @@ Requires [XAMPP](https://www.apachefriends.org/) (Apache + MySQL + PHP 8.x) and 
    mysql -u root -e "CREATE DATABASE IF NOT EXISTS ev_charging_db CHARACTER SET utf8mb4;"
    mysql -u root ev_charging_db < database/schema.sql
    ```
-   The app expects a local MySQL connection as `root` with an empty password on port 3306 (hardcoded defaults in `app/config/config.php`).
+   The app connects with defaults (`root`, empty password, port 3306) or the `DB_*` environment variables defined in `app/config/config.php` — the same code runs on local XAMPP or in the Docker/PandaStack deployment (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 4. **Create a `.env` file** in the project root with your Gmail credentials (used for OTP emails):
    ```ini
@@ -79,7 +80,7 @@ See [PROJECT_REPORT.md §11](PROJECT_REPORT.md) for the full audit matrix and ro
 ## Documentation
 
 - [PROJECT_REPORT.md](PROJECT_REPORT.md) — architecture, file-by-file breakdown, critical workflows, schema notes, financial logic, audit matrix & roadmap
-- [database/schema.sql](database/schema.sql) — full DDL for all 17 tables + sample data
+- [database/schema.sql](database/schema.sql) — full DDL for all 18 tables + sample data
 
 ## License
 

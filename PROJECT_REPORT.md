@@ -1,7 +1,7 @@
 # EV Charging Station Finder — Project Architecture Report
 
 > **Generated:** 2026-07-15  
-> **Last updated:** 2026-08-23  
+> **Last updated:** 2026-12-27  
 > **Project Root:** `d:/Xampp/htdocs/EE`  
 > **Mode:** Read-only analysis
 
@@ -36,7 +36,7 @@ This is a full-stack web application for **finding, booking, and managing EV cha
 |---|---|---|
 | **Backend** | PHP 8.x (procedural + OOP) | No framework — vanilla PHP with simple autoload via `require_once` |
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript | No SPA framework — server-rendered PHP pages with AJAX partial loads |
-| **Database** | MySQL 8.x via PDO | `ev_charging_db` with 17 tables |
+| **Database** | MySQL 8.x via PDO | `ev_charging_db` with 18 tables |
 | **Server** | Apache / XAMPP | `.htaccess` rewrite at root |
 
 ### Key Dependencies
@@ -50,22 +50,25 @@ This is a full-stack web application for **finding, booking, and managing EV cha
 | **Nominatim (OpenStreetMap)** | Reverse geocoding for location detection | REST API |
 
 
-### Database Schema Overview (16 tables)
+### Database Schema Overview (18 tables)
 
 ```
 users ──┬── favorites
          ├── bookings ──┬── charging_sessions
          │               └── payment_transactions
-         └── ratings_reviews ──── owner_replies
+         ├── ratings_reviews ──── owner_replies
+         └── support_tickets
                
 owners ──┬── stations ──── chargers
-         ├── verification_tokens
          └── activity_logs
 
 admins ────── activity_logs
                
-remember_tokens (standalone)
-verification_tokens (standalone)
+remember_tokens (standalone — hashed, per user_type)
+verification_tokens (standalone — OTP + password reset, per user_type)
+login_attempts (standalone — brute-force throttle counters)
+api_rate_limits (standalone — public-API rate limiter)
+registration_otps (standalone — email verification codes)
 ```
 
 ---
@@ -76,48 +79,83 @@ verification_tokens (standalone)
 d:/Xampp/htdocs/EE/
 │
 ├── .clinerules              # Agent behavior rules (ponytail mode active)
-├── .htaccess                # Apache rewrite rules
+├── .htaccess                # Apache rewrite rules + tests/logs web-access deny
+├── .env.example             # Template of every environment variable the app reads
+├── Dockerfile / .dockerignore # PandaStack/Docker container build (php:8.2-apache)
+├── composer.json / composer.lock # PHPMailer (OTP email) + phpdotenv (.env)
+├── README.md / LICENSE
+├── DEPLOYMENT.md            # PandaStack Docker deployment guide (env vars, volumes)
 ├── PROJECT_REPORT.md        # This file
+├── COMBINED_AUDIT_REPORT_1.md / audit_notifications.md  # Historical audit snapshots
+│
+├── docs/
+│   ├── privacy.php / terms.php # Live privacy/terms pages (linked from app)
+│   ├── audit-report.md      # Historical audit record
+│   └── diagrams/            # 10 report diagrams (drawio + mermaid sources + README)
 │
 ├── app/
 │   ├── config/
 │   │   └── config.php       # App constants, Database singleton, helper functions
 │   ├── helpers/
+│   │   ├── ApiRateLimiter.php # Public-API rate limiter (dormant until ENV=production)
 │   │   ├── Auth.php          # Session management, login/logout, access control
-│   │   ├── Location.php      # Haversine distance calculation
+│   │   ├── Csrf.php          # Session-bound CSRF token mint/validate
+│   │   ├── EsewaPayment.php  # eSewa ePay v2: signed checkout form + status-API verification
+│   │   ├── Location.php      # Haversine distance calculation + nearby filtering (§6/§9.5)
+│   │   ├── LoginThrottle.php # Two-layer brute-force protection (email+IP / IP-spray)
 │   │   ├── Mailer.php        # OTP email sending (PHPMailer via Gmail SMTP)
+│   │   ├── Notifications.php # Bell/notification scoping (single source)
 │   │   └── SessionTicker.php # Auto-complete overdue charging sessions
-│   └── logs/                 # Application log output
+│   └── logs/                 # (historical path; runtime logs rotate in /logs at project root)
 │
 ├── api/
-│   ├── auth/
-│   │   ├── login.php         # POST: email + password authentication
-│   │   ├── register.php      # POST: driver/owner account creation
-│   │   ├── logout.php        # GET: session destroy + redirect
-│   │   ├── google.php        # POST: Google OAuth token verification + auto-register
-│   │   └── otp.php           # POST: 6-digit OTP generation + verification (Gmail SMTP)
-│   ├── bookings.php          # GET/POST/PUT/DELETE: full booking lifecycle
-│   ├── stations.php          # GET/POST/PUT/DELETE: stations, chargers, admin actions
+│   ├── _rate_limit.php      # Shared ApiRateLimiter bootstrap for public endpoints
+│   ├── admin-export.php      # GET: admin CSV exports (users/orders/analytics/stations)
+│   ├── bookings.php          # GET/POST/PUT/DELETE: full booking lifecycle (eSewa-aware, §20)
 │   ├── nearby-stations.php   # GET: public no-auth station discovery (bounding box + Haversine)
-│   └── stats.php             # GET: platform-wide statistics
+│   ├── notifications.php     # GET/POST: role-scoped notifications, mark-all-read
+│   ├── reviews.php           # GET/POST: reviews, public pagination, moderation actions
+│   ├── stations.php          # GET/POST/PUT/DELETE: stations, chargers, admin actions
+│   ├── stats.php             # GET: platform-wide statistics
+│   ├── support.php           # GET/POST: support tickets + replies
+│   └── auth/
+│       ├── forgot-password.php # POST: generic password-reset link (cooldown, no enumeration)
+│       ├── google.php        # POST: Google OAuth token verification + auto-register
+│       ├── login.php         # POST: email + password authentication (throttled)
+│       ├── otp.php           # POST: 6-digit OTP generation + verification (Gmail SMTP)
+│       ├── profile-picture.php # GET/POST: avatar upload (GD re-encode) + presets
+│       ├── register.php      # POST: driver/owner account creation
+│       └── reset-password.php # POST: single-use hashed-token password reset
+│       (api/auth/logout.php was DELETED — public/logout.php is the only logout path)
 │
 ├── database/
-│   └── schema.sql            # Full DDL for all 17 tables + sample data
+│   └── schema.sql            # Full DDL for all 18 tables + sample data
 │
 ├── public/
 │   ├── index.php             # Landing page (role cards, map)
 │   ├── login.php             # Login page (user type tabs, email/password, Google One Tap)
 │   ├── register.php          # 2-step registration (type selection → full form)
-│   ├── logout.php            # Logout + redirect proxy
+│   ├── forgot-password.php / reset-password.php # Token-based password reset flow
+│   ├── complete-profile.php  # Post-Google profile completion (phone + terms gate)
+│   ├── profile-picture.php   # Avatar upload + preset picker
+│   ├── logout.php            # Logout + redirect
 │   │
 │   ├── assets/
 │   │   ├── css/
 │   │   │   └── dashboard.css # Dashboard layout, sidebar, cards, tables, modals, responsive
 │   │   ├── js/
+│   │   │   ├── admin-table-tools.js # Admin table search/export helpers
+│   │   │   ├── auth.js        # Shared auth-form validation + password visibility toggle
+│   │   │   ├── csrf.js       # Global fetch wrapper injecting X-CSRF-Token
+│   │   │   ├── dashboard.js  # Sidebar, theme toggle, notification-bell polling
+│   │   │   ├── landing.js    # Landing page interactivity (map, tabs, location)
 │   │   │   ├── location.js     # Shared Haversine distance (single source of truth)
 │   │   │   ├── modal.js      # Themed modal/alert/confirm system (IIFE)
-│   │   │   └── landing.js    # Landing page interactivity (map, tabs, location)
-│   │   └── img/              # Static images (default avatar, etc.)
+│   │   │   └── validators.js  # Shared client validators (window.AuthValidators)
+│   │   └── img/              # Static images (default avatar; presets/ + uploads/ gitignored)
+│   │
+│   └── payment/
+│       └── esewa-return.php  # eSewa v2 callback (HMAC + status-API verified, idempotent)
 │   │
 │   └── dashboard/
 │       ├── driver.php         # Driver dashboard shell (sidebar, map, booking modal)
@@ -128,6 +166,7 @@ d:/Xampp/htdocs/EE/
 │       │   ├── dashboard.php
 │       │   ├── find-stations.php
 │       │   ├── bookings.php
+│       │   ├── receipts.php
 │       │   ├── favorites.php
 │       │   ├── notifications.php
 │       │   ├── profile.php
@@ -139,6 +178,8 @@ d:/Xampp/htdocs/EE/
 │       │   ├── invoices.php
 │       │   ├── stations.php
 │       │   ├── bookings.php
+│       │   ├── financials.php
+│       │   ├── reviews.php
 │       │   ├── team.php
 │       │   ├── notifications.php
 │       │   ├── settings.php
@@ -155,12 +196,18 @@ d:/Xampp/htdocs/EE/
 │           ├── users.php
 │           ├── reviews.php
 │           ├── reports.php
+│           ├── profile.php
 │           ├── notifications.php
 │           ├── settings.php
 │           └── support.php
 │
-└── app/
-    └── config/           (listed above for clarity)
+├── tests/
+│   ├── integration_test.php  # cURL suite: 257 checks (lifecycle, payments, CSRF, throttling, §81 distance)
+│   ├── cdp_paths_check.mjs   # headless-Chrome DOM/CSP verification
+│   └── esewa_roundtrip_test.php # offline eSewa round-trip (12 checks)
+│   (throwaway probes + cookie jars are gitignored — regenerated per run)
+│
+└── logs/                    # Runtime app.log (10 MB rotation, timestamped archives)
 ```
 
 ---
@@ -357,8 +404,8 @@ Additionally, a **Guest** (unauthenticated) role exists, which can only access `
 - `initMap()` — initializes Leaflet map, enables scroll-wheel zoom on click
 - `detectLocation()` — uses Navigator Geolocation API, reverse geocodes via Nominatim
 - `searchStations()` / `filterStations()` / `sortStations()` — station card filtering by distance, charger type
-- `bookStation(stationId)` — creates modal with charger selector, calls `initiate_payment` (flat reservation fee)
-- `startCharging(bookingId)` — opens battery % input modal, calls `initiate_charging_payment` for quote, then `confirm_charging_payment` to start session
+- `bookStation(stationId)` — creates modal with charger selector, calls `initiate_payment` (flat reservation fee); in simulated mode payment then renders via the SIMULATED-badged eSewa-styled checkout — `showEsewaCheckout()` (see §20)
+- `startCharging(bookingId)` — opens battery % input modal, calls `initiate_charging_payment` for quote, then `confirm_charging_payment` to start session (charging fee also paid via `showEsewaCheckout()` in simulated mode)
 - `confirmPayment(bookingId)` — POST to `confirm_payment`, starts polling
 - `startPollingIfNeeded()` / `pollTick()` — polls every 12s for active bookings, updates live countdown timers
 - `initCountdowns()` — wires `startCountdown()` to elements with `.countdown[data-countdown-to]`
@@ -413,14 +460,14 @@ Additionally, a **Guest** (unauthenticated) role exists, which can only access `
 
 2. DRIVER CONFIRMS RESERVATION PAYMENT
    File: public/dashboard/driver.php → confirmPayment(bookingId)
-   - POST /api/bookings.php { action: 'confirm_payment', booking_id }
+   - POST /api/bookings.php { action: 'confirm_payment', booking_id }  (simulated mode; in esewa mode the lookup-verified gateway callback completes this — see §20)
    - Server sets status='booked', payment_status='completed', inserts first payment_transactions row (reservation fee)
    - Driver can now cancel or start charging before arrival_deadline expires
 
 3. DRIVER ARRIVES AND STARTS CHARGING
    File: public/dashboard/driver.php → startCharging(bookingId)
    - Step A: Modal asks for current battery % → POST { action: 'initiate_charging_payment' } to get quote
-   - Step B: showConfirm with cost breakdown → POST { action: 'confirm_charging_payment', battery_percent }
+   - Step B: eSewa-styled checkout (`showEsewaCheckout()` in simulated mode — see §20) → POST { action: 'confirm_charging_payment', battery_percent }
    - Server transitions status='charging':
        * Calculates kWh_needed = (100 - battery_percent) / 100 * car_full_capacity_kwh
        * Calculates charge_time_minutes = ceil(kWh_needed / wattage_kw * 60)
@@ -671,7 +718,7 @@ Leave role-specific code (owner charger management, driver polling, admin modera
 
 ---
 
-### 6. 🟢 Distance calculation: Haversine (chosen, consolidated, tested)
+### 5. 🟢 Distance calculation: Haversine (chosen, consolidated, tested)
 
 **Location:** `app/helpers/Location.php` (server), `public/assets/js/location.js` (shared client)
 
@@ -687,16 +734,12 @@ Leave role-specific code (owner charger management, driver polling, admin modera
 
 **Effort:** ~30 minutes (extraction + tests + docs).
 
-### 5. 🟢 Hardcoded Currency Symbol and Pricing Values
+### 6. ✅ Hardcoded Currency Symbol and Pricing Values — RESOLVED 2026-12-27
 
-**Location:** `app/helpers/Auth.php` line 53 — INR symbol `₹` in `format_currency()`.  
-`public/index.html` lines 227, 233, 239 — pricing section shows `₹20`, `₹8-12`, `₹50`.
+~~**Location:** `app/helpers/Auth.php` line 53 — INR symbol `₹` in `format_currency()`.~~
+~~`public/index.html` lines 227, 233, 239 — pricing section shows `₹20`, `₹8-12`, `₹50`.~~
 
-The config file defines `ELECTRICITY_RATE_PER_KWH = 10` and `BOOKING_BASE_FEE = 50` (in NPR). But the `format_currency()` function outputs `₹` (Indian Rupee) rather than `₨` or `Rs.` (Nepali Rupee). The landing page HTML also uses `₹`. This is inconsistent with the location context (Kathmandu, Nepali phone validation).
-
-**Recommendation:** Add a `define('CURRENCY_SYMBOL', '₨')` or `'NPR'` to config.php, update `format_currency()` to use it, and dynamically render pricing in the landing page from config values rather than hardcoded HTML.
-
-**Effort:** ~30 minutes.
+**Resolved (doc-audit 2026-12-27):** `format_currency()` lives in `app/config/config.php` (~line 351) and outputs `'NPR ' . number_format($amount, 2)` — no `₹` remains anywhere in the codebase. The legacy `index.html` (with its `₹` pricing literals) was replaced by `index.php`, which has no pricing section at all. Every dashboard renders NPR through `format_currency()`. Audit-matrix issue #20 closed. Historical note: the original observation also misattributed the function to `Auth.php` — the doc-audit sweep corrected this.
 
 ---
 
@@ -871,8 +914,8 @@ The following table summarizes all findings from the combined audit, ranked by s
 | 17 | Inconsistent use of `sanitize()` on string inputs | `api/bookings.php`, `api/stations.php` | 🟡 Medium | Unresolved |
 | 18 | Duplicate password-toggle logic across login/register pages | `public/login.php`, `public/register.php` | 🟢 Low | ✅ Resolved 2026-09-14 (single parameterized `togglePasswordVisibility(inputId, iconId)` now lives once in `assets/js/auth.js`, shared by both pages; login.php's button calls it with `('password', 'eye-icon')`) |
 | 19 | Native `alert()` still used in `searchStations()` instead of themed `showAlert()` | `public/dashboard/driver.php` | 🟢 Low | ✅ Resolved 2026-09-14 (`searchStations()` now calls `showAlert(..., 'error')`) |
-| 20 | Currency symbol mismatch — `format_currency()` outputs `₹` (INR) instead of NPR | `app/config/config.php` | 🟢 Low | Unresolved |
-| 21 | No timeout on Nominatim reverse-geocode calls (can hang UI) | `public/dashboard/driver.php`, `public/assets/js/landing.js` | 🟢 Low | Unresolved |
+| 20 | Currency symbol mismatch — `format_currency()` outputs `₹` (INR) instead of NPR | `app/config/config.php` | 🟢 Low | ✅ **Resolved 2026-12-27** — `format_currency()` outputs `NPR ` (config.php ~line 351); the `₹` pricing section died with the `index.html` → `index.php` rewrite. (The original finding had also misattributed the function to `Auth.php`.) |
+| 21 | No timeout on Nominatim reverse-geocode calls (can hang UI) | `public/dashboard/driver.php`, `public/assets/js/landing.js` | 🟢 Low | 🟡 **Partial 2026-12-27** — `landing.js` now wraps its Nominatim call in a 10s `AbortController` timeout; the three reverse-geocode `fetch()`es in `driver.php` (`getDefaultLocationPlaceName`, `detectLocation`, `autoDetectLocation`) remain un-timed — pending |
 | 22 | Log file has no rotation (`LOG_MAX_SIZE` defined but never enforced) | `app/config/config.php`, `app/helpers/Auth.php` | 🟢 Low | ✅ **Fixed 2026-08-29** — `log_message()` enforces the 10 MB cap: renames to a timestamped `app-*.log` archive (forensic history kept; newest 5 archives retained, older pruned) then appends fresh. Live-tested with a temporarily lowered threshold (417 KB log rotated to `app-20260829-154129.log`, clean restart verified). Caveat: PHP-native `error_log()` writes bypass the gate until the next `log_message()` call. |
 | 23 | `PROJECT_REPORT.md` stale claim — `.sidebar-collapsed` CSS was reported as pruned but is still present in `dashboard.css` | `PROJECT_REPORT.md` (this file) | 🟢 Low | ✅ Fixed (documentation corrected) |
 | 24 | `tests/` and `logs/` web-executable — destructive `tests/integration_test.php`, session cookie jars (.txt), and app logs all served over HTTP | `.htaccess` | 🟠 High | ✅ Resolved 2026-09-14 (path-scoped `RewriteRule ^(tests\|logs)(/|$) - [F,L]` + dual `<IfModule>` authz: modern `Require all denied` via `<If>` URI match, legacy `Order/Deny` fallback — holds whichever Apache authz module stack is loaded. Live-verified 403 on `tests/integration_test.php`, `tests/dc.txt`, `logs/app.log`; public pages unaffected. XAMPP httpd.conf loads both `mod_authz_core` and `mod_access_compat`) |
@@ -891,7 +934,7 @@ The following table summarizes all findings from the combined audit, ranked by s
 
 **Server-side field validation + profile settings batch (2026-09-23→2026-10-04):** `app/config/config.php` added shared constants (`BATTERY_MIN/MAX_KWH`, `CAR_MODEL_MAX_LENGTH`, `COMPANY_NAME_MAX_LENGTH`, `BANK_ACCOUNT_MIN/MAX_DIGITS`, `STATION_*_MAX_LENGTH`, `CHARGER_WATTAGE_MIN/MAX_KW`, `CHARGER_TYPES`) mirroring `database/schema.sql` column bounds so server and client layers cannot drift. `api/auth/register.php` / `api/auth/google.php` now validate driver battery/car-model and owner company-name using the new constants. `api/stations.php` gained `validate_station_fields()` used in both POST create and PUT update, plus charger type whitelist (`CHARGER_TYPES`) + wattage bounds (1–350 kW). All three profile pages (driver `sections/profile.php`, owner `owner_sections/profile.php`, admin `admin_sections/profile.php`) have role auth guard, method-scoped CSRF (`Csrf::validate()` on POST only — GET renders the form), server-side validation mirroring config constants, and current-password required for password change. `public/assets/js/validators.js` provides shared `AuthValidators` (`isLen`, `isValidPhone`, `isValidBankAccount`, `isNumInRange`) referenced by all three dashboards. Dashboards (`driver.php`, `owner.php`, `admin.php`) load `validators.js` and add client-side fail-fast validation calling `window.AuthValidators` + `showAlert`/`showToast`; zero console errors on fresh load. Suite: pending browser verification; no DB state mutation.
 
-**Integration test suite (run after commit 97ea0fa): php `tests/integration_test.php` executed against local XAMPP deployment (Apache2.4 + MySQL, `ev_charging_db`, `.env` with `PAYMENT_DRIVER=simulated`). cURL-based assertions across 88 test cases + 246 sub-assertions spanning booking lifecycle, reviews, favorites, notifications, CSRF, throttling, registration validation, station validation, profile saves (driver/owner/admin), StopSession kWh-billing fix. **Result: 246 PASS / 0 FAIL**. No automated test covers the "Save Station" button's show/hide condition (`empty($favorited[$station_id])` in `sections/bookings.php:154`); browser verification pending — zero-console-errors checklist for profile save, password changes, registration, station create/edit, and Save Station on unsaved vs already-saved stations requires in-browser or headless-Chrome/CDP harness (curl-only passes are insufficient for JS/DOM features per established rule).
+**Integration test suite (run after commit 97ea0fa): php `tests/integration_test.php` executed against local XAMPP deployment (Apache2.4 + MySQL, `ev_charging_db`, `.env` with `PAYMENT_DRIVER=simulated`). cURL-based assertions across 88 test cases + 246 sub-assertions spanning booking lifecycle, reviews, favorites, notifications, CSRF, throttling, registration validation, station validation, profile saves (driver/owner/admin), StopSession kWh-billing fix. **Result: 246 PASS / 0 FAIL** (most recent full re-run, 2026-12-27, `PAYMENT_DRIVER=simulated`, after the §81 distance-calculation tests: **257 PASS / 0 FAIL**). No automated test covers the "Save Station" button's show/hide condition (`empty($favorited[$station_id])` in `sections/bookings.php:154`); browser verification pending — zero-console-errors checklist for profile save, password changes, registration, station create/edit, and Save Station on unsaved vs already-saved stations requires in-browser or headless-Chrome/CDP harness (curl-only passes are insufficient for JS/DOM features per established rule).
 
 ### 9.3.1 Pre-Deployment Checklist (NOT yet done — this is a local XAMPP coursework deployment)
 

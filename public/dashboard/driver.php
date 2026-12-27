@@ -433,6 +433,67 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
         }
 
 
+        // --- eSewa-styled simulated checkout (PAYMENT_DRIVER=simulated) ---
+        // Purely cosmetic parity with the eSewa v2 hosted-checkout look so
+        // offline demos feel like the real flow; the SIMULATED badge keeps it
+        // honest. Real-gateway mode (PAYMENT_DRIVER=esewa) bypasses this
+        // entirely via the esewa_form auto-submit branch in bookStation().
+        function showEsewaCheckout(opts) {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            const box = document.createElement('div');
+            box.className = 'modal-box';
+            box.style.textAlign = 'left';
+            box.style.padding = '0';
+            box.style.overflow = 'hidden';
+            box.style.maxWidth = '420px';
+
+            const esewaHeader = `
+                <div style="background:#60BB46;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+                    <div style="font-size:22px;font-weight:700;color:#fff;letter-spacing:0.5px;">eSewa</div>
+                    <span style="background:rgba(0,0,0,0.25);color:#fff;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;letter-spacing:1px;">SIMULATED</span>
+                </div>`;
+
+            box.innerHTML = esewaHeader + `
+                <div style="padding:20px;">
+                    <div style="font-size:12px;color:#8E8E93;margin-bottom:4px;">Paying to</div>
+                    <div style="font-size:15px;font-weight:600;margin-bottom:16px;">WattPulse — EV Charging</div>
+                    <div style="font-size:12px;color:#8E8E93;margin-bottom:4px;">Details</div>
+                    <div style="font-size:13px;color:var(--gray);margin-bottom:16px;">${escapeHtml(opts.description)}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--muted);border-radius:8px;padding:12px 16px;margin-bottom:20px;">
+                        <span style="font-size:13px;">Total Amount</span>
+                        <span style="font-size:20px;font-weight:700;color:#60BB46;">NPR ${Number(opts.amount).toFixed(2)}</span>
+                    </div>
+                    <div style="display:flex;gap:12px;justify-content:flex-end;">
+                        <button class="btn btn-secondary" data-esewa-cancel>Cancel</button>
+                        <button class="btn btn-primary" data-esewa-pay style="background:#60BB46;">Pay NPR ${Number(opts.amount).toFixed(2)}</button>
+                    </div>
+                </div>`;
+
+            overlay.appendChild(box);
+            document.body.appendChild(overlay);
+            requestAnimationFrame(() => overlay.classList.add('show'));
+
+            const close = () => { overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 200); };
+            overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+            box.querySelector('[data-esewa-cancel]').onclick = close;
+
+            box.querySelector('[data-esewa-pay]').onclick = function() {
+                this.disabled = true;
+                this.textContent = 'Processing...';
+                // brief simulated gateway latency, then a success screen + callback
+                setTimeout(() => {
+                    box.innerHTML = esewaHeader + `
+                        <div style="padding:32px 20px;text-align:center;">
+                            <div style="width:52px;height:52px;border-radius:50%;background:#60BB46;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:24px;">✓</div>
+                            <div style="font-size:16px;font-weight:600;margin-bottom:4px;">Payment Successful</div>
+                            <div style="font-size:13px;color:#8E8E93;">NPR ${Number(opts.amount).toFixed(2)} paid to WattPulse</div>
+                        </div>`;
+                    setTimeout(() => { close(); opts.onPay && opts.onPay(); }, 900);
+                }, 700);
+            };
+        }
+
         // --- booking modal (P2P prepaid flow) ---
         function bookStation(stationId) {
             fetch(`/EE/api/stations.php?id=${stationId}`)
@@ -557,13 +618,13 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                                 }
                                 return;
                             }
-                            showConfirm(
-                                `Reservation Summary\nFee: NPR ${data.estimated_cost.toFixed(2)}\n\nProceed with payment?`,
-                                function() {
+                            showEsewaCheckout({
+                                amount: data.estimated_cost,
+                                description: 'EV charging reservation fee — charger held until arrival',
+                                onPay: function() {
                                     confirmPayment(data.booking_id);
-                                },
-                                { confirmLabel: `Pay NPR ${data.estimated_cost.toFixed(2)}`, confirmClass: 'btn-primary' }
-                            );
+                                }
+                            });
                         })
                         .catch(() => {
                             this.disabled = false;
@@ -655,13 +716,13 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                     close();
                     const data = res.data;
                     const total = 50 + data.charging_cost;
-                    showConfirm(
-                        `Charging Cost Summary\nReservation fee: NPR 50.00 (already paid)\nCharging fee: NPR ${data.charging_cost.toFixed(2)} — this is what you'll pay now\n────────────────\nTotal session cost: NPR ${total.toFixed(2)}\n\nProceed with payment?`,
-                        function() {
+                    showEsewaCheckout({
+                        amount: data.charging_cost,
+                        description: `Charging fee (NPR 50.00 reservation already paid) — total session cost NPR ${total.toFixed(2)}`,
+                        onPay: function() {
                             confirmChargingPayment(bookingId, batteryPct);
-                        },
-                        { confirmLabel: `Pay NPR ${data.charging_cost.toFixed(2)}`, confirmClass: 'btn-primary' }
-                    );
+                        }
+                    });
                 })
                 .catch(() => {
                     this.disabled = false;

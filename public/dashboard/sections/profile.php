@@ -210,7 +210,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             </div>
 
             <div style="margin-top:24px;">
-                <button type="submit" class="btn-submit btn-save">
+                <button type="submit" class="btn-submit">
                     <i class="fas fa-save"></i> Save Driver Settings
                 </button>
             </div>

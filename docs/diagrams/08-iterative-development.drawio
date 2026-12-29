@@ -21,7 +21,7 @@
         <mxCell id="e3" style="html=1;" edge="1" parent="1" source="st_impl" target="st_test"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e4" style="html=1;" edge="1" parent="1" source="st_test" target="st_dep"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e5" style="html=1;" edge="1" parent="1" source="st_dep" target="st_review"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="next iteration" style="html=1;fontSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="st_review" target="st_req"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Iteration 5 — queue fixes, wait times, live location" style="html=1;fontSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="st_review" target="st_req"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e7" style="html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="it1" target="it2"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e8" style="html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="it2" target="it3"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e9" style="html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="it3" target="it4"><mxGeometry relative="1" as="geometry" /></mxCell>

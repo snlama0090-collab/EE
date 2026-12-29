@@ -17,7 +17,7 @@
         <mxCell id="proc3" value="3.0 Booking — api/bookings.php" style="swimlane;rounded=1;arcSize=20;whiteSpace=wrap;html=1;startSize=28;fontSize=10;fontStyle=1;container=1;" vertex="1" parent="1"><mxGeometry x="740" y="280" width="190" height="75" as="geometry" /></mxCell>
         <mxCell id="proc3_b" value="reserve · confirm · stop · SessionTicker" style="text;html=1;align=center;verticalAlign=middle;fontSize=9;" vertex="1" parent="proc3"><mxGeometry x="0" y="28" width="190" height="47" as="geometry" /></mxCell>
         <mxCell id="proc4" value="4.0 Station Mgmt — api/stations.php" style="swimlane;rounded=1;arcSize=20;whiteSpace=wrap;html=1;startSize=28;fontSize=10;fontStyle=1;container=1;" vertex="1" parent="1"><mxGeometry x="400" y="470" width="190" height="75" as="geometry" /></mxCell>
-        <mxCell id="proc4_b" value="create · update · charger status" style="text;html=1;align=center;verticalAlign=middle;fontSize=9;" vertex="1" parent="proc4"><mxGeometry x="0" y="28" width="190" height="47" as="geometry" /></mxCell>
+        <mxCell id="proc4_b" value="create · update · charger status · wait times (GET ?wait_times=1)" style="text;html=1;align=center;verticalAlign=middle;fontSize=9;" vertex="1" parent="proc4"><mxGeometry x="0" y="28" width="190" height="47" as="geometry" /></mxCell>
         <mxCell id="proc5" value="5.0 Admin — api/stats.php" style="swimlane;rounded=1;arcSize=20;whiteSpace=wrap;html=1;startSize=28;fontSize=10;fontStyle=1;container=1;" vertex="1" parent="1"><mxGeometry x="700" y="470" width="190" height="75" as="geometry" /></mxCell>
         <mxCell id="proc5_b" value="reports · admin export" style="text;html=1;align=center;verticalAlign=middle;fontSize=9;" vertex="1" parent="proc5"><mxGeometry x="0" y="28" width="190" height="47" as="geometry" /></mxCell>
         <mxCell id="proc35" value="3.5 Payment — EsewaPayment.php" style="swimlane;rounded=1;arcSize=20;whiteSpace=wrap;html=1;startSize=28;fontSize=10;fontStyle=1;container=1;" vertex="1" parent="1"><mxGeometry x="960" y="470" width="190" height="75" as="geometry" /></mxCell>
@@ -65,7 +65,7 @@
         <mxCell id="d7" value="charger rows — SQL" style="html=1;fontSize=9;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="proc4" target="s_d3"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="648" y="508" /><mxPoint x="648" y="673" /></Array></mxGeometry></mxCell>
         <mxCell id="d8" value="log entries — file append" style="html=1;fontSize=9;dashed=1;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="proc3" target="s_d6"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="672" y="336" /><mxPoint x="672" y="750" /><mxPoint x="543" y="750" /></Array></mxGeometry></mxCell>
         <mxCell id="d9" value="user rows — SQL" style="html=1;fontSize=9;dashed=1;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="proc5" target="s_d1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="748" y="620" /><mxPoint x="203" y="620" /></Array></mxGeometry></mxCell>
-      </root>
+      <mxCell id="f_wait" value="wait times / station detail — GET" style="html=1;fontSize=9;exitX=0;exitY=0.85;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ent_driver" target="proc4"><mxGeometry relative="1" as="geometry" /></mxCell></root>
     </mxGraphModel>
   </diagram>
 </mxfile>

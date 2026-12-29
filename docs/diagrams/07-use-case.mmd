@@ -25,6 +25,9 @@ usecase-beta
         UC_Users("Manage Users")
         UC_Moderate("Moderate Reviews")
         UC_Reports("View Platform Reports")
+        UC_Wait("View Charger Wait Time")
+        UC_Ticket("Submit Support Ticket")
+        UC_ReplyT("Reply / Resolve Ticket")
     end
 
     Driver --> UC_Register
@@ -35,6 +38,8 @@ usecase-beta
     Driver --> UC_Stop
     Driver --> UC_Cancel
     Driver --> UC_Review
+    Driver --> UC_Wait
+    Driver --> UC_Ticket
 
     Owner --> UC_Register
     Owner --> UC_SignIn
@@ -43,12 +48,14 @@ usecase-beta
     Owner --> UC_Complete
     Owner --> UC_Analytics
     Owner --> UC_Reply
+    Owner --> UC_Ticket
 
     Admin --> UC_SignIn
     Admin --> UC_Approve
     Admin --> UC_Users
     Admin --> UC_Moderate
     Admin --> UC_Reports
+    Admin --> UC_ReplyT
 
     Esewa --> UC_PayReserve
     Esewa --> UC_PayCharging
@@ -57,3 +64,4 @@ usecase-beta
     UC_Start ..> : include UC_PayCharging
     UC_Register ..> : include UC_Verify
     UC_Stop ..> : extend UC_Start
+    UC_Wait ..> : extend UC_Search

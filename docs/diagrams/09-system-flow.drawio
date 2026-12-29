@@ -10,7 +10,7 @@
         <mxCell id="register" value="Register + OTP verify" style="rounded=0;whiteSpace=wrap;html=1;fontSize=9;" vertex="1" parent="1"><mxGeometry x="10" y="213" width="100" height="44" as="geometry" /></mxCell>
         <mxCell id="search" value="Search nearby stations" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1"><mxGeometry x="110" y="320" width="170" height="44" as="geometry" /></mxCell>
         <mxCell id="select" value="Select station / charger" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1"><mxGeometry x="110" y="400" width="170" height="44" as="geometry" /></mxCell>
-        <mxCell id="d2" value="Charger available?" style="rhombus;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1"><mxGeometry x="470" y="480" width="130" height="70" as="geometry" /></mxCell>
+        <mxCell id="d2" value="Charger free / queueable?" style="rhombus;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1"><mxGeometry x="470" y="480" width="130" height="70" as="geometry" /></mxCell>
         <mxCell id="reserve" value="Reserve — pay booking fee (eSewa)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1"><mxGeometry x="450" y="390" width="170" height="44" as="geometry" /></mxCell>
         <mxCell id="startchg" value="Start charging — battery % quote" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1"><mxGeometry x="450" y="280" width="170" height="44" as="geometry" /></mxCell>
         <mxCell id="session" value="Charging session runs" style="rounded=0;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1"><mxGeometry x="450" y="190" width="170" height="44" as="geometry" /></mxCell>

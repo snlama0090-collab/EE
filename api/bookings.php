@@ -95,13 +95,16 @@ try {
             }
             
             if ($active_count == 1) {
-                $stmt = $db->prepare("SELECT status FROM bookings WHERE charger_id = ? AND status IN ('booked', 'pending_payment', 'charging') ORDER BY created_at ASC LIMIT 1");
+                $stmt = $db->prepare("SELECT status, session_ends_at FROM bookings WHERE charger_id = ? AND status IN ('booked', 'pending_payment', 'charging') ORDER BY created_at ASC LIMIT 1");
                 $stmt->execute([$charger_id]);
                 $first = $stmt->fetch();
                 if ($first && in_array($first['status'], ['booked', 'pending_payment'])) {
                     $db->rollBack();
                     echo json_encode(['status' => 'error', 'message' => 'This charger is already reserved by another driver.']);
                     exit;
+                }
+                if ($first && $first['status'] === 'charging') {
+                    $queue_session_ends_at = $first['session_ends_at'];
                 }
             }
             
@@ -115,7 +118,15 @@ try {
             $capacity = floatval($user['car_full_capacity_kwh']);
             $total_cost = BOOKING_BASE_FEE;
             
-            $arrival_deadline = date('Y-m-d H:i:s', time() + (BOOKING_ARRIVAL_DEADLINE_MINUTES * 60));
+            // Queue fix: queued behind an active charging session, the 20-minute arrival
+            // window starts when the charger FREES (session_ends_at), not now — the old
+            // flat now+20min deadline let the ticker cancel the queued driver before the
+            // first session even ended. max() guards a session the tick has not reaped yet.
+            $arrival_base = time();
+            if (!empty($queue_session_ends_at)) {
+                $arrival_base = max(strtotime($queue_session_ends_at), time());
+            }
+            $arrival_deadline = date('Y-m-d H:i:s', $arrival_base + (BOOKING_ARRIVAL_DEADLINE_MINUTES * 60));
             
             $stmt = $db->prepare("
                 INSERT INTO bookings 
@@ -298,7 +309,17 @@ try {
 
             $db->beginTransaction();
 
-            // Update booking to charging
+            // Queue rule, race-safe: lock competing rows and confirm no other booking
+            // is still charging on this charger before this session starts.
+            $stmt = $db->prepare("SELECT COUNT(*) as cnt FROM bookings WHERE charger_id = ? AND status = 'charging' AND id <> ? FOR UPDATE");
+            $stmt->execute([$booking['charger_id'], $booking_id]);
+            if (intval($stmt->fetch()['cnt']) > 0) {
+                $db->rollBack();
+                echo json_encode(['status' => 'error', 'message' => 'Charger is still in use.']);
+                exit;
+            }
+
+            // Update booking to charging (status re-checked to close the fetch->transaction race)
             $stmt = $db->prepare("
                 UPDATE bookings SET
                     car_current_battery_percent = ?,
@@ -307,9 +328,14 @@ try {
                     base_fee = ?,
                     session_ends_at = DATE_ADD(DATE_ADD(NOW(), INTERVAL 5 MINUTE), INTERVAL ? MINUTE),
                     status = 'charging'
-                WHERE id = ?
+                WHERE id = ? AND status = 'booked'
             ");
             $stmt->execute([$battery_percent, $charge_time_minutes, $total_cost, BOOKING_BASE_FEE, $charge_time_minutes, $booking_id]);
+            if ($stmt->rowCount() === 0) {
+                $db->rollBack();
+                echo json_encode(['status' => 'error', 'message' => 'Booking not found or no longer eligible.']);
+                exit;
+            }
 
             // Update charger status
             $stmt = $db->prepare("UPDATE chargers SET status = 'charging' WHERE id = ?");
@@ -379,6 +405,14 @@ try {
             // Check arrival deadline
             if ($booking['arrival_deadline'] && strtotime($booking['arrival_deadline']) < time()) {
                 echo json_encode(['status' => 'error', 'message' => 'Your reservation has expired. Please book again.']);
+                exit;
+            }
+
+            // Queue rule: a queued driver may not start while another session is charging.
+            $stmt = $db->prepare("SELECT COUNT(*) as cnt FROM bookings WHERE charger_id = ? AND status = 'charging' AND id <> ?");
+            $stmt->execute([$booking['charger_id'], $booking_id]);
+            if (intval($stmt->fetch()['cnt']) > 0) {
+                echo json_encode(['status' => 'error', 'message' => 'Charger is still in use.']);
                 exit;
             }
 

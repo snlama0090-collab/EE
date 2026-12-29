@@ -10,6 +10,16 @@ $stmt = $db->prepare("SELECT * FROM support_tickets WHERE user_type = 'driver' A
 $stmt->execute([$user_id]);
 $tickets = $stmt->fetchAll();
 
+// Quota hint - same rules api/support.php enforces server-side
+$stmt = $db->prepare("SELECT COALESCE(SUM(status IN ('open','in_progress')),0) AS open_now,
+                             COALESCE(SUM(created_at >= NOW() - INTERVAL 24 HOUR),0) AS recent
+                      FROM support_tickets WHERE user_type = 'driver' AND user_id = ?");
+$stmt->execute([$user_id]);
+$quota = $stmt->fetch();
+$openCount   = (int) $quota['open_now'];
+$recentCount = (int) $quota['recent'];
+$atLimit     = $openCount >= SUPPORT_MAX_OPEN_TICKETS || $recentCount >= SUPPORT_MAX_TICKETS_PER_DAY;
+
 $badgeClass = function ($s) {
     return ['open' => 'badge-warning', 'in_progress' => 'badge-info', 'resolved' => 'badge-success'][$s] ?? 'badge-secondary';
 };
@@ -27,8 +37,9 @@ $badgeClass = function ($s) {
     <span class="current">Support</span>
 </div>
 
-<div class="card" style="padding:24px;margin-top:20px;max-width:720px;">
+<div class="card" style="padding:24px;margin-top:20px;">
     <h3 style="margin-bottom:16px;"><i class="fas fa-life-ring" style="color:#007AFF;"></i> Submit a Ticket</h3>
+    <p style="font-size:12px;color:var(--gray);margin:0 0 14px;">Limits: <?php echo $openCount; ?>/<?php echo SUPPORT_MAX_OPEN_TICKETS; ?> open tickets &middot; <?php echo $recentCount; ?>/<?php echo SUPPORT_MAX_TICKETS_PER_DAY; ?> submitted in the last 24 hours.</p>
     <div class="form-group" style="margin-bottom:14px;">
         <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Category</label>
         <select id="st-category" style="width:100%;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius);font-size:14px;background:var(--card);color:var(--foreground);">
@@ -46,13 +57,13 @@ $badgeClass = function ($s) {
     </div>
     <div class="form-group" style="margin-bottom:14px;">
         <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Message</label>
-        <textarea id="st-message" maxlength="5000" rows="5" placeholder="Describe the problem…" style="width:100%;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius);font-size:14px;background:var(--card);color:var(--foreground);resize:vertical;"></textarea>
+        <textarea id="st-message" maxlength="5000" rows="5" placeholder="Describe the problem…" style="width:100%;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius);font-size:14px;background:var(--card);color:var(--foreground);resize:none;"></textarea>
     </div>
-    <button type="button" class="btn btn-primary" id="st-submit">Send Ticket</button>
+    <button type="button" class="btn btn-primary" id="st-submit"<?php if ($atLimit) echo ' disabled title="Ticket limit reached - see limits above"'; ?>>Send Ticket</button>
     <span id="st-feedback" style="margin-left:12px;font-size:13px;"></span>
 </div>
 
-<div class="card" style="padding:24px;margin-top:20px;max-width:720px;">
+<div class="card" style="padding:24px;">
     <h3 style="margin-bottom:16px;"><i class="fas fa-inbox"></i> My Tickets</h3>
     <?php if (!$tickets): ?>
         <p style="color:var(--gray);font-size:13px;">No tickets yet — submit one above and our team will respond here.</p>
@@ -82,16 +93,24 @@ $badgeClass = function ($s) {
     var btn = document.getElementById('st-submit');
     if (!btn) return;
     btn.addEventListener('click', function () {
+        var subject = document.getElementById('st-subject').value.trim();
+        var message = document.getElementById('st-message').value.trim();
+        if (!subject) { showToast('Please enter a subject.', 'error'); return; }
+        if (!message) { showToast('Please describe your issue in the message.', 'error'); return; }
         var payload = {
             action: 'create',
             user_type: 'driver',
             category: document.getElementById('st-category').value,
-            subject: document.getElementById('st-subject').value,
-            message: document.getElementById('st-message').value
+            subject: subject,
+            message: message
         };
-        btn.disabled = true;
+        btn.disabled = true; // in-flight guard: no duplicate submits
         fetch('/EE/api/support.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                return r.json().catch(function () {
+                    return { status: 'error', message: 'Unexpected server response (HTTP ' + r.status + '). Refresh the page and try again.' };
+                });
+            })
             .then(function (res) {
                 btn.disabled = false;
                 if (res.status === 'success') {

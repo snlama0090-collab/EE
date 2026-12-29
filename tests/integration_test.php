@@ -36,7 +36,7 @@ $esewaDriver = (PAYMENT_DRIVER === 'esewa');
 $db=new PDO('mysql:host=localhost;dbname=ev_charging_db;charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 $CSRF_TOKENS=[];
 function csrfFor($BASE,$jar,$dash,$force=false){global $CSRF_TOKENS;if(!$force&&isset($CSRF_TOKENS[$jar]))return $CSRF_TOKENS[$jar];$ch=curl_init("$BASE/$dash");curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_COOKIEFILE=>$jar,CURLOPT_COOKIEJAR=>$jar,CURLOPT_USERAGENT=>'IntegrationTest/1.0',CURLOPT_FOLLOWLOCATION=>true]);$h=(string)curl_exec($ch);curl_close($ch);preg_match('/name="csrf-token" content="([0-9a-f]{64})"/',$h,$m);return $CSRF_TOKENS[$jar]=($m[1]??'');}
-function api($m,$u,$c,$p=null){global $CSRF_TOKENS,$BASE;$hdrs=['Content-Type: application/json'];if(strtoupper($m)!=='GET'&&strpos($u,'/api/auth/')!==false){$t=csrfFor($BASE,$c,'public/login.php',true);if($t===''){$dash2=($c===$GLOBALS['oc'])?'public/dashboard/owner.php':'public/dashboard/driver.php';$t=csrfFor($BASE,$c,$dash2,true);}if($t!=='')$hdrs[]='X-CSRF-Token: '.$t;}elseif(strtoupper($m)!=='GET'&&isset($CSRF_TOKENS[$c])){$hdrs[]='X-CSRF-Token: '.$CSRF_TOKENS[$c];}$ch=curl_init($u);$o=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CUSTOMREQUEST=>$m,CURLOPT_HTTPHEADER=>$hdrs,CURLOPT_COOKIEJAR=>$c,CURLOPT_COOKIEFILE=>$c,CURLOPT_USERAGENT=>'IntegrationTest/1.0'];if($p!==null)$o[CURLOPT_POSTFIELDS]=json_encode($p);curl_setopt_array($ch,$o);$r=curl_exec($ch);curl_close($ch);return json_decode($r,true);}
+function api($m,$u,$c,$p=null){global $CSRF_TOKENS,$BASE;$hdrs=['Content-Type: application/json'];if(strtoupper($m)!=='GET'&&strpos($u,'/api/auth/')!==false){$t=csrfFor($BASE,$c,(isset($p['user_type'])&&$p['user_type']==='admin')?'public/admin-login.php':'public/login.php',true);if($t===''){$dash2=($c===$GLOBALS['oc'])?'public/dashboard/owner.php':'public/dashboard/driver.php';$t=csrfFor($BASE,$c,$dash2,true);}if($t!=='')$hdrs[]='X-CSRF-Token: '.$t;}elseif(strtoupper($m)!=='GET'&&isset($CSRF_TOKENS[$c])){$hdrs[]='X-CSRF-Token: '.$CSRF_TOKENS[$c];}$ch=curl_init($u);$o=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CUSTOMREQUEST=>$m,CURLOPT_HTTPHEADER=>$hdrs,CURLOPT_COOKIEJAR=>$c,CURLOPT_COOKIEFILE=>$c,CURLOPT_USERAGENT=>'IntegrationTest/1.0'];if($p!==null)$o[CURLOPT_POSTFIELDS]=json_encode($p);curl_setopt_array($ch,$o);$r=curl_exec($ch);curl_close($ch);return json_decode($r,true);}
 function q($db,$s,$p=[]){$st=$db->prepare($s);$st->execute($p);return $st->fetchAll();}
 // Minimal authed-POST helper shaped exactly like the verified standalone probe
 function tpost($u,$p,$tok,$jar){$ch=curl_init($u);$o=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CUSTOMREQUEST=>'POST',CURLOPT_HTTPHEADER=>$tok===null?['Content-Type: application/json']:['Content-Type: application/json',"X-CSRF-Token: $tok"],CURLOPT_POSTFIELDS=>json_encode($p),CURLOPT_COOKIEJAR=>$jar,CURLOPT_COOKIEFILE=>$jar,CURLOPT_USERAGENT=>'IntegrationTest/1.0'];curl_setopt_array($ch,$o);$r=curl_exec($ch);$c=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);return[$c,json_decode((string)$r,true)];}
@@ -612,6 +612,118 @@ rep('51a. driver list scoped', $t51a, json_encode($idsD));
 $t51b = in_array($tidO, $idsO) && !in_array($tidA, $idsO);
 rep('51b. owner list scoped', $t51b, json_encode($idsO));
 
+// ===== 49a-49e: SERVER-ENFORCED TICKET QUOTA (max 3 open / 5 per rolling 24h) =====
+// deterministic start: drop any driver tickets left by an aborted earlier run
+$drvId = intval((q($db, "SELECT user_id FROM support_tickets WHERE id=?", [$tidA])[0]['user_id'] ?? 0));
+q($db, "DELETE FROM support_tickets WHERE user_type='driver' AND user_id=? AND id<>?", [$drvId, $tidA]);
+
+$r49a1 = api('POST', "$BASE/api/support.php", $dc, ['action' => 'create', 'category' => 'booking', 'subject' => 'Quota ticket 2', 'message' => 'quota test']);
+$r49a2 = api('POST', "$BASE/api/support.php", $dc, ['action' => 'create', 'category' => 'booking', 'subject' => 'Quota ticket 3', 'message' => 'quota test']);
+rep('49a. up to 3 open tickets allowed', ($r49a1['status'] ?? '') === 'success' && ($r49a2['status'] ?? '') === 'success', json_encode([$r49a1['status'], $r49a2['status']]));
+
+$tokD = csrfFor($BASE, $dc, 'public/dashboard/driver.php');
+$r49b = tpost("$BASE/api/support.php", ['action' => 'create', 'subject' => 'Should be blocked', 'message' => 'over open cap'], $tokD, $dc);
+rep('49b. 4th open ticket blocked with 429', $r49b[0] === 429 && ($r49b[1]['status'] ?? '') === 'error' && strpos($r49b[1]['message'] ?? '', 'open tickets') !== false, 'http=' . $r49b[0] . ' ' . json_encode($r49b[1]));
+
+$tidQ2 = intval($r49a1['data']['ticket_id'] ?? 0);
+api('POST', "$BASE/api/support.php", $ac, ['action' => 'set_status', 'ticket_id' => $tidQ2, 'status' => 'resolved']); // resolve one -> frees an open slot
+$r49c = api('POST', "$BASE/api/support.php", $dc, ['action' => 'create', 'category' => 'booking', 'subject' => 'Quota ticket 4', 'message' => 'quota test']);
+rep('49c. resolved ticket frees an open slot', ($r49c['status'] ?? '') === 'success', json_encode($r49c));
+
+$tidQ3 = intval($r49a2['data']['ticket_id'] ?? 0);
+$tidQ4 = intval($r49c['data']['ticket_id'] ?? 0);
+api('POST', "$BASE/api/support.php", $ac, ['action' => 'set_status', 'ticket_id' => $tidQ3, 'status' => 'resolved']);
+$r49d = api('POST', "$BASE/api/support.php", $dc, ['action' => 'create', 'category' => 'booking', 'subject' => 'Quota ticket 5', 'message' => 'quota test']);
+rep('49d. 5th ticket in 24h allowed', ($r49d['status'] ?? '') === 'success', json_encode($r49d));
+
+api('POST', "$BASE/api/support.php", $ac, ['action' => 'set_status', 'ticket_id' => $tidQ4, 'status' => 'resolved']); // open count low; 24h created count stays 5
+$r49e = tpost("$BASE/api/support.php", ['action' => 'create', 'subject' => 'Should be blocked', 'message' => 'over daily cap'], $tokD, $dc);
+rep('49e. 6th ticket in 24h blocked with 429', $r49e[0] === 429 && ($r49e[1]['status'] ?? '') === 'error' && strpos($r49e[1]['message'] ?? '', '24 hours') !== false, 'http=' . $r49e[0] . ' ' . json_encode($r49e[1]));
+
+// ===== 62a-62j: QUEUE FIXES + WAIT TIMES (chargers 2-5 of seeded station 1) =====
+// Self-contained: other suite cases use charger 1 only; rows created here are cleaned up.
+q($db, "DELETE FROM bookings WHERE charger_id IN (2,3,4,5)");
+q($db, "UPDATE chargers SET status='available' WHERE id IN (2,3,4,5)");
+$qdrv = intval(q($db, "SELECT id FROM users WHERE email='driver1@example.com'")[0]['id'] ?? 0);
+q($db, "UPDATE users SET car_full_capacity_kwh=75 WHERE id=?", [$qdrv]); // deterministic long session
+
+// First session on charger 2: long charge (10% of 75 kWh @ 50 kW ~ 86 min incl. buffer)
+$i62 = api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'initiate_payment', 'charger_id' => 2]);
+$bid62 = intval($i62['data']['booking_id'] ?? 0);
+api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'confirm_payment', 'booking_id' => $bid62]);
+$cc62 = api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'confirm_charging_payment', 'booking_id' => $bid62, 'battery_percent' => 10]);
+rep('62a. first session starts charging', ($cc62['status'] ?? '') === 'success', json_encode($cc62));
+$row62 = q($db, "SELECT session_ends_at FROM bookings WHERE id=?", [$bid62])[0];
+rep('62a2. long future session_ends_at', strtotime($row62['session_ends_at']) > time() + 3000, 'ends=' . $row62['session_ends_at']);
+
+// Queued second booking: arrival deadline must be session_ends_at + 20 min (not now+20)
+$i62b = api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'initiate_payment', 'charger_id' => 2]);
+$bid62b = intval($i62b['data']['booking_id'] ?? 0);
+rep('62b. queued initiate_payment allowed', ($i62b['status'] ?? '') === 'success' && $bid62b > 0, json_encode($i62b));
+api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'confirm_payment', 'booking_id' => $bid62b]);
+$row62b = q($db, "SELECT b.arrival_deadline, a.session_ends_at FROM bookings b, bookings a WHERE b.id=? AND a.id=?", [$bid62b, $bid62])[0];
+$delta = strtotime($row62b['arrival_deadline']) - strtotime($row62b['session_ends_at']);
+rep('62c. queued deadline = session_ends_at + 20 min', abs($delta - 1200) <= 5 && strtotime($row62b['arrival_deadline']) > time() + 3000, 'delta=' . $delta . 's');
+
+// Survives the lazy tick (a flat now+20 deadline would sit ~66 min earlier and the
+// charger would still be busy long after the queued driver was auto-cancelled)
+api('GET', "$BASE/api/bookings.php", $dc);
+$row62c = q($db, "SELECT status FROM bookings WHERE id=?", [$bid62b])[0];
+rep('62d. queued booking survives the tick', ($row62c['status'] ?? '') === 'booked', json_encode($row62c));
+
+// Queued driver cannot start while the first session is charging
+$r62e = api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'initiate_charging_payment', 'booking_id' => $bid62b, 'battery_percent' => 50]);
+rep('62e. queued initiate_charging blocked', ($r62e['status'] ?? '') === 'error' && strpos($r62e['message'] ?? '', 'Charger is still in use') !== false, json_encode($r62e));
+$r62f = api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'confirm_charging_payment', 'booking_id' => $bid62b, 'battery_percent' => 50]);
+rep('62f. queued confirm_charging blocked', ($r62f['status'] ?? '') === 'error' && strpos($r62f['message'] ?? '', 'Charger is still in use') !== false, json_encode($r62f));
+
+// Free charger (5) still gets the flat now+20 min deadline
+$i62g = api('POST', "$BASE/api/bookings.php", $dc, ['action' => 'initiate_payment', 'charger_id' => 5]);
+$bid62g = intval($i62g['data']['booking_id'] ?? 0);
+$row62g = q($db, "SELECT arrival_deadline FROM bookings WHERE id=?", [$bid62g])[0];
+$gmin = (strtotime($row62g['arrival_deadline']) - time()) / 60;
+rep('62g. free charger keeps now+20 min deadline', $gmin > 18 && $gmin < 22, 'min=' . round($gmin, 1));
+q($db, "UPDATE bookings SET status='cancelled' WHERE id=?", [$bid62g]); // keep charger 5 free for 62h
+
+// Wait-state fixtures: charger 3 reserved; charger 4 charging (ends +30 min); charger 2 = charging + booked
+q($db, "INSERT INTO bookings (user_id, charger_id, arrival_deadline, estimated_total_cost, base_fee, status) VALUES (?, 3, DATE_ADD(NOW(), INTERVAL 20 MINUTE), 50, 50, 'booked')", [$qdrv]);
+q($db, "INSERT INTO bookings (user_id, charger_id, arrival_deadline, estimated_total_cost, base_fee, status, session_ends_at) VALUES (?, 4, DATE_ADD(NOW(), INTERVAL 20 MINUTE), 50, 50, 'charging', DATE_ADD(NOW(), INTERVAL 30 MINUTE))", [$qdrv]);
+
+$det = api('GET', "$BASE/api/stations.php?id=1", $dc)['data']['chargers'];
+$wl = [];
+foreach ($det as $ch) { $wl[(int) $ch['id']] = $ch['wait_label']; }
+rep('62h. per-charger wait labels', ($wl[5] ?? null) === 'Free now' && ($wl[4] ?? null) === 'Free in ~30 min' && ($wl[3] ?? null) === 'Queue full' && ($wl[2] ?? null) === 'Queue full', json_encode($wl));
+
+// Station-level wait states via dedicated one-charger stations (wait-only / full-only)
+q($db, "INSERT INTO stations (owner_id, name, latitude, longitude, address, city, num_chargers, approval_status) VALUES (1, 'Suite Wait Station', 27.71, 85.33, 'Kathmandu', 'Kathmandu', 1, 'approved')");
+$wsid = intval($db->lastInsertId());
+q($db, "INSERT INTO chargers (station_id, charger_number, charger_type, wattage_kw, status) VALUES (?, 1, 'DC Fast', 50, 'charging')", [$wsid]);
+$wchg = intval($db->lastInsertId());
+q($db, "INSERT INTO bookings (user_id, charger_id, arrival_deadline, estimated_total_cost, base_fee, status, session_ends_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 20 MINUTE), 50, 50, 'charging', DATE_ADD(NOW(), INTERVAL 45 MINUTE))", [$qdrv, $wchg]);
+
+q($db, "INSERT INTO stations (owner_id, name, latitude, longitude, address, city, num_chargers, approval_status) VALUES (1, 'Suite Full Station', 27.72, 85.31, 'Kathmandu', 'Kathmandu', 1, 'approved')");
+$fsid = intval($db->lastInsertId());
+q($db, "INSERT INTO chargers (station_id, charger_number, charger_type, wattage_kw, status) VALUES (?, 1, 'DC Fast', 50, 'available')", [$fsid]);
+$fchg = intval($db->lastInsertId());
+q($db, "INSERT INTO bookings (user_id, charger_id, arrival_deadline, estimated_total_cost, base_fee, status) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 20 MINUTE), 50, 50, 'booked')", [$qdrv, $fchg]);
+
+$wt = api('GET', "$BASE/api/stations.php?wait_times=1", $dc);
+$wd = $wt['data'] ?? [];
+$t62i = ($wd[1]['state'] ?? '') === 'free'
+    && ($wd[$wsid]['state'] ?? '') === 'wait'
+    && ($wd[$wsid]['label'] ?? '') === 'Free in ~45 min'
+    && ($wd[$fsid]['state'] ?? '') === 'full';
+rep('62i. station wait states (free/wait/full)', $t62i, json_encode([1 => $wd[1] ?? null, $wsid => $wd[$wsid] ?? null, $fsid => $wd[$fsid] ?? null]));
+
+// Driver-only gate: owner session is rejected
+$wto = api('GET', "$BASE/api/stations.php?wait_times=1", $oc);
+rep('62j. wait_times driver-only (owner rejected)', ($wto['status'] ?? '') === 'error', json_encode($wto));
+
+// Cleanup: only this block's rows
+q($db, "DELETE FROM bookings WHERE charger_id IN (2,3,4,5)");
+q($db, "DELETE FROM bookings WHERE charger_id IN (SELECT id FROM chargers WHERE station_id IN (?, ?))", [$wsid, $fsid]);
+q($db, "DELETE FROM stations WHERE id IN (?, ?)", [$wsid, $fsid]);
+q($db, "UPDATE chargers SET status='available' WHERE id IN (2,3,4,5)");
 $r52 = api('GET', "$BASE/api/support.php?id=$tidA", $oc);
 rep('52. cross-id read rejected', ($r52['status'] ?? '') === 'error' && strpos($r52['message'] ?? '', 'not found') !== false, json_encode($r52));
 

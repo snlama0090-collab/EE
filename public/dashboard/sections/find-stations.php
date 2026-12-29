@@ -4,6 +4,7 @@
 
 require_once dirname(__DIR__, 3) . '/app/config/config.php';
 require_once dirname(__DIR__, 3) . '/app/helpers/Auth.php';
+require_once dirname(__DIR__, 3) . '/app/helpers/WaitTime.php';
 
 // Require driver login
 Auth::requireUserType('driver');
@@ -17,13 +18,6 @@ $stmt = $db->prepare("
     SELECT 
         s.*,
         COUNT(c.id) as charger_count,
-        SUM(CASE WHEN c.status = 'available' AND (
-            SELECT COUNT(*) FROM bookings b WHERE b.charger_id = c.id AND b.status IN ('booked', 'charging')
-        ) = 0 THEN 1
-        WHEN c.status = 'charging' AND (
-            SELECT COUNT(*) FROM bookings b WHERE b.charger_id = c.id AND b.status IN ('booked', 'charging')
-        ) = 1 THEN 1
-        ELSE 0 END) as available_chargers,
         GROUP_CONCAT(DISTINCT c.charger_type ORDER BY c.charger_type) as charger_types,
         GROUP_CONCAT(DISTINCT CONCAT(c.charger_type, ' (', c.wattage_kw, 'kW)') ORDER BY c.wattage_kw DESC SEPARATOR ', ') as charger_details,
         s.average_rating,
@@ -37,6 +31,9 @@ $stmt = $db->prepare("
 ");
 $stmt->execute([$user_id]);
 $stations = $stmt->fetchAll();
+
+// Wait times + available counts come from the shared helper (single source, matches the queue rules)
+$waits = station_wait_states($db);
 ?>
 
 <!-- SEARCH & LOCATION BAR -->
@@ -96,7 +93,7 @@ $stations = $stmt->fetchAll();
          data-latitude="<?php echo $station['latitude']; ?>"
          data-longitude="<?php echo $station['longitude']; ?>"
          data-charger-type="<?php echo htmlspecialchars($station['charger_types'] ?? 'AC'); ?>"
-         data-available="<?php echo $station['available_chargers'] ?? 0; ?>"
+         data-available="<?php echo $waits[$station['id']]['available'] ?? 0; ?>"
          data-charger-count="<?php echo $station['charger_count']; ?>">
         <button class="fav-btn" data-favorite="<?php echo $station['is_favorite'] ? '1' : '0'; ?>"
                 data-station-id="<?php echo $station['id']; ?>"
@@ -110,15 +107,18 @@ $stations = $stmt->fetchAll();
             <div class="station-city"><?php echo htmlspecialchars($station['city'] ?? 'Unknown'); ?></div>
             
             <div class="station-details">
-                <span class="detail-item">⭐ <?php echo round($station['average_rating'] ?? 0, 1); ?>/5</span>
-                <span class="detail-item">📍 <span class="station-distance">—</span> km</span>
+                <span class="detail-item">⭐ <?php echo number_format((float)($station['average_rating'] ?? 0), 1); ?> / 5</span>
+                <span class="detail-item" style="display:none;">📍 <span class="station-distance">—</span> km</span>
             </div>
             
             <div class="charger-info">
                 <div class="charger-count">
-                    <i class="fas fa-plug"></i> 
-                    <strong><?php echo $station['charger_count']; ?> Chargers</strong> 
-                    (<span class="available-chargers"><?php echo $station['available_chargers'] ?? 0; ?></span> available)
+                    <i class="fas fa-plug"></i>
+                    <strong><?php echo $station['charger_count']; ?> <?php echo $station['charger_count'] == 1 ? 'Charger' : 'Chargers'; ?></strong>
+                    (<span class="available-chargers"><?php echo $waits[$station['id']]['available'] ?? 0; ?></span> available)
+                    <?php $w = $waits[$station['id']] ?? null; if ($w && $w['label']): ?>
+                    <span class="station-wait" style="margin-left:6px;font-weight:600;font-size:12px;color:<?php echo $w['state'] === 'free' ? '#34C759' : ($w['state'] === 'wait' ? '#f5b301' : 'var(--danger)'); ?>;"><?php echo htmlspecialchars($w['label']); ?></span>
+                    <?php endif; ?>
                 </div>
                 <div class="charger-types">
                     <?php 

@@ -99,6 +99,25 @@ try {
                 echo json_encode(['status' => 'error', 'message' => 'Message is required (max 5000 characters).']);
                 exit;
             }
+
+            // Server-enforced ticket quota (never client-only): max unresolved
+            // tickets per user + max creates in a rolling 24h window.
+            $stmt = $db->prepare("SELECT COALESCE(SUM(status IN ('open','in_progress')),0) AS open_now,
+                                         COALESCE(SUM(created_at >= NOW() - INTERVAL 24 HOUR),0) AS recent
+                                  FROM support_tickets WHERE user_type = ? AND user_id = ?");
+            $stmt->execute([$user_type, $user_id]);
+            $quota = $stmt->fetch();
+            if ((int)$quota['open_now'] >= SUPPORT_MAX_OPEN_TICKETS) {
+                http_response_code(429);
+                echo json_encode(['status' => 'error', 'message' => 'You already have ' . SUPPORT_MAX_OPEN_TICKETS . ' open tickets. Please wait for a reply before creating more.']);
+                exit;
+            }
+            if ((int)$quota['recent'] >= SUPPORT_MAX_TICKETS_PER_DAY) {
+                http_response_code(429);
+                echo json_encode(['status' => 'error', 'message' => 'Daily limit reached: max ' . SUPPORT_MAX_TICKETS_PER_DAY . ' tickets per 24 hours. Please try again later.']);
+                exit;
+            }
+
             $stmt = $db->prepare("INSERT INTO support_tickets (user_type, user_id, category, subject, message) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute([$user_type, $user_id, $category, $subject, $message]);
             $ticket_id = intval($db->lastInsertId());
@@ -170,7 +189,7 @@ try {
         }
 
         http_response_code(400);
-        echo json_encode(['status' => 'error', 'message' => 'Unknown action']);
+        echo json_encode(['status' => 'error', 'message' => 'Invalid request: unknown or missing action.']);
         exit;
     }
 

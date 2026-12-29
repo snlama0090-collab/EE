@@ -5,6 +5,8 @@ require_once '_rate_limit.php';
 require_once '../app/helpers/Auth.php';
 require_once '../app/helpers/Location.php';
 require_once '../app/helpers/Csrf.php';
+require_once '../app/helpers/SessionTicker.php';
+require_once '../app/helpers/WaitTime.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $db = getDB();
@@ -34,6 +36,21 @@ function validate_station_fields($name, $latitude, $longitude, $address, $city) 
 
 try {
     if ($method === 'GET') {
+        // 0. Wait-time refresh for the Find Stations cards (driver-only). Ticks
+        // overdue charging sessions first so "Free in ~X min" flips to "Free now"
+        // without waiting for the next bookings.php request.
+        if (isset($_GET['wait_times'])) {
+            Auth::requireLogin();
+            if (Auth::getCurrentUserType() !== 'driver') {
+                http_response_code(403);
+                echo json_encode(['status' => 'error', 'message' => 'Drivers only.']);
+                exit;
+            }
+            tickChargingSessions($db);
+            echo json_encode(['status' => 'success', 'data' => station_wait_states($db)]);
+            exit;
+        }
+
         // 1. Get specific station details
         if (isset($_GET['id'])) {
             $station_id = intval($_GET['id']);
@@ -63,7 +80,7 @@ try {
             // Get chargers with active booking counts
             $stmt = $db->prepare("
                 SELECT c.*,
-                       (SELECT COUNT(*) FROM bookings WHERE charger_id = c.id AND status IN ('booked', 'charging')) as active_booking_count
+                       (SELECT COUNT(*) FROM bookings WHERE charger_id = c.id AND status IN ('pending_payment', 'booked', 'charging')) as active_booking_count
                 FROM chargers c
                 WHERE c.station_id = ?
                 ORDER BY c.charger_number ASC
@@ -81,10 +98,10 @@ try {
                     $c['display_status'] = 'Available';
                 } elseif ($c['active_booking_count'] == 1) {
                     // Check if the single active booking is 'booked' (reserved) or 'charging' (in use)
-                    $stmt2 = $db->prepare("SELECT status FROM bookings WHERE charger_id = ? AND status IN ('booked', 'charging') ORDER BY created_at ASC LIMIT 1");
+                    $stmt2 = $db->prepare("SELECT status FROM bookings WHERE charger_id = ? AND status IN ('pending_payment', 'booked', 'charging') ORDER BY created_at ASC LIMIT 1");
                     $stmt2->execute([$c['id']]);
                     $first = $stmt2->fetch();
-                    if ($first && $first['status'] === 'booked') {
+                    if ($first && in_array($first['status'], ['booked', 'pending_payment'], true)) {
                         $c['bookable'] = false;
                         $c['display_status'] = 'Reserved';
                     } else {
@@ -95,6 +112,15 @@ try {
                     $c['bookable'] = false;
                     $c['display_status'] = 'Charging — Fully Booked';
                 }
+            }
+            unset($c);
+            // Per-charger wait estimate (shared helper) for the booking modal list
+            $waits = charger_wait_states($db, $station_id);
+            foreach ($chargers as &$c) {
+                $w = $waits[(int) $c['id']] ?? null;
+                $c['wait_state'] = $w['state'] ?? 'unavailable';
+                $c['wait_seconds_left'] = $w['seconds_left'] ?? 0;
+                $c['wait_label'] = $w['label'] ?? null;
             }
             unset($c);
             $station['chargers'] = $chargers;
@@ -145,10 +171,10 @@ try {
                 SELECT s.*, 
                        COUNT(c.id) as charger_count,
                        SUM(CASE WHEN c.status = 'available' AND (
-                           SELECT COUNT(*) FROM bookings WHERE charger_id = c.id AND status IN ('booked', 'charging')
+                           SELECT COUNT(*) FROM bookings WHERE charger_id = c.id AND status IN ('pending_payment', 'booked', 'charging')
                        ) = 0 THEN 1
                        WHEN c.status = 'charging' AND (
-                           SELECT COUNT(*) FROM bookings WHERE charger_id = c.id AND status IN ('booked', 'charging')
+                           SELECT COUNT(*) FROM bookings WHERE charger_id = c.id AND status IN ('pending_payment', 'booked', 'charging')
                        ) = 1 THEN 1
                        ELSE 0 END) as available_chargers,
                        GROUP_CONCAT(DISTINCT c.charger_type ORDER BY c.charger_type) as charger_types,

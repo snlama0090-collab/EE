@@ -18,8 +18,8 @@ This is a full-stack web application for **finding, booking, and managing EV cha
 | Journey | Actor | Flow |
 |---|---|---|
 | **Registration** | Driver / Owner | Multi-step form → user type selection → account details → password → terms → POST to `api/auth/register.php` → redirect to login |
-| **Authentication** | All roles | email + password → `api/auth/login.php` → session start via `Auth::startSession()` → dashboard redirect (role-based) |
-| **Google OAuth** | All roles | Google One Tap → `api/auth/google.php` → verify token → find-or-create user → session start → dashboard redirect (new/provisional Google accounts and existing accounts without a phone re-route through `complete-profile.php` first) |
+| **Authentication** | All roles | email + password → `api/auth/login.php` → session start via `Auth::startSession()` → dashboard redirect (role-based). Admin sign-in lives on a separate unlinked page (`admin-login.php`) that sets a session flag required by the login API |
+| **Google OAuth** | Driver / Owner | Google One Tap → `api/auth/google.php` → verify token → find-or-create user → session start → dashboard redirect (new/provisional Google accounts and existing accounts without a phone re-route through `complete-profile.php` first). Admin Google sign-in additionally requires the session flag set by `admin-login.php` |
 | **Find & Book** | Driver | Landing page → leaflet map → station cards with distance/battery details → modal with charger selection → `initiate_payment` → `confirm_payment` → booking held as `booked` (reservation fee paid); charging starts separately, driver-initiated, via `initiate_charging_payment` / `confirm_charging_payment` |
 | **Charging Lifecycle** | Owner + Driver | `booked` → `pending_payment` (driver pays reservation fee) → `booked` (awaiting arrival) → `charging` (driver confirms charging payment) → `stopped`/`completed` (driver stops early or auto-completes via `SessionTicker`) → release charger |
 | **Station Management** | Owner | Register station with location picker → add charger rows → submit for approval → admin approves → manage charger status (available/maintenance/offline) |
@@ -133,7 +133,8 @@ d:/Xampp/htdocs/EE/
 │
 ├── public/
 │   ├── index.php             # Landing page (role cards, map)
-│   ├── login.php             # Login page (user type tabs, email/password, Google One Tap)
+│   ├── login.php             # Login page (driver/owner tabs, email/password, Google One Tap)
+│   ├── admin-login.php       # Admin portal sign-in — unlinked, full-URL-only; sets $_SESSION['admin_portal'] flag
 │   ├── register.php          # 2-step registration (type selection → full form)
 │   ├── forgot-password.php / reset-password.php # Token-based password reset flow
 │   ├── complete-profile.php  # Post-Google profile completion (phone + terms gate)
@@ -200,6 +201,9 @@ d:/Xampp/htdocs/EE/
 │           ├── notifications.php
 │           ├── settings.php
 │           └── support.php
+│
+├── scripts/
+│   └── reset-admin-password.php # CLI-only developer tool: resets any admin's bcrypt password + wipes remember tokens + writes audit row
 │
 ├── tests/
 │   ├── integration_test.php  # cURL suite: 257 checks (lifecycle, payments, CSRF, throttling, §81 distance)
@@ -376,13 +380,36 @@ Additionally, a **Guest** (unauthenticated) role exists, which can only access `
 
 ### 5.9 `public/login.php`
 
-**Purpose:** Login page with user type tabs (driver/owner/admin), email/password form, Google One Tap button.
+**Purpose:** Login page with user type tabs (**driver/owner** — the admin tab was removed 2026-12-28; admin sign-in moved to the separate unlinked `admin-login.php`), email/password form, Google One Tap button.
 
 **Key Functions:**
-- `switchUserType(type)` — updates hidden input + active tab styling
+- `switchUserType(type)` — updates hidden input + active tab styling; `type === 'admin'` falls through to `'driver'` (the public page can never select admin)
 - `handleLogin(event)` — async fetch to `api/auth/login.php`, handles loading state, redirects on success
 - ~~`togglePasswordVisibility()` — hardcoded for `#password` / `#eye-icon`~~ removed 2026-09-14 — shared parameterized version now in `assets/js/auth.js`
 - `handleGoogleSignIn(response)` — passes credential to `api/auth/google.php`, handles errors, re-renders Google button on failure
+
+### 5.9a `public/admin-login.php`
+
+**Purpose:** Admin portal sign-in — a standalone page deliberately **unlinked** from every public surface (index, login, footer, sitemap). Reachable only by typing the full URL. Added 2026-12-28.
+
+**Security model:**
+- Every GET sets `$_SESSION['admin_portal'] = true` — this flag is REQUIRED by `api/auth/login.php` and `api/auth/google.php` for `user_type = 'admin'`, so removing the public admin tab cannot be bypassed with direct API calls
+- The flag survives login (`session_regenerate_id()` preserves `$_SESSION` data) and is wiped on expiry/logout — admins must return to this URL after session expiry
+- Returns the same generic "Invalid credentials" error as a wrong password — never reveals the portal's existence
+- Password-only: no Google One Tap button (admin Google sign-in still works via the API if the flag is set, but the portal page itself is password-only)
+- `noindex, nofollow` meta tag — excluded from search engines
+- Already-logged-in admins are redirected to `dashboard/admin.php`
+
+**Key Functions:**
+- `handleAdminLogin(event)` — async fetch to `api/auth/login.php` with `user_type: 'admin'`, CSRF token from page meta, redirect on success
+
+**API enforcement** (in `api/auth/login.php` line 52-60 and `api/auth/google.php` line 258-265):
+```php
+if (empty($_SESSION['admin_portal'])) {
+    echo json_encode(['status' => 'error', 'message' => 'Invalid credentials']);
+    exit;
+}
+```
 
 ### 5.10 `public/register.php`
 
@@ -509,9 +536,16 @@ Additionally, a **Guest** (unauthenticated) role exists, which can only access `
 
 ```
 1. USER VISITS LOGIN PAGE
-   File: public/login.php
+   File: public/login.php  (driver/owner — admins use the separate admin-login.php)
    - PHP: checks Auth::isLoggedIn() → redirects to dashboard if already authenticated
-   - Render: login form with 3 user-type tabs, email input, password input with eye toggle, Google One Tap
+   - Render: login form with 2 user-type tabs (driver/owner), email input, password input with eye toggle, Google One Tap
+   - Admin sign-in: type the full URL to public/admin-login.php — no links from any public page
+
+1a. ADMIN VISITS THE ADMIN PORTAL PAGE (separate flow)
+   File: public/admin-login.php
+   - Every GET sets $_SESSION['admin_portal'] = true (the enforcement flag)
+   - Render: standalone email/password form (password-only, no Google button, no links)
+   - Already-logged-in admin → redirected to dashboard/admin.php
 
 2. USER SUBMITS CREDENTIALS (email + password)
    File: public/login.php → function handleLogin(event) (line 256)
@@ -523,6 +557,7 @@ Additionally, a **Guest** (unauthenticated) role exists, which can only access `
    File: api/auth/login.php
    - Reads JSON input, sanitizes fields
    - Brute-force gate FIRST: LoginThrottle::check() — if either layer trips → HTTP 429 + Retry-After: 900, identical response regardless of account existence or credential validity
+   - Admin guard: user_type='admin' REJECTED unless $_SESSION['admin_portal'] is set (only admin-login.php sets it) — returns generic "Invalid credentials" without revealing the portal's existence
    - Routes query to correct table based on user_type (users/owners/admins) — line 33-42
    - Executes: SELECT id, password, name FROM {table} WHERE email = ? AND status = 'active'
    - If no user found OR verify_password() fails → logs warning, records failure row, returns { status: 'error', message: 'Invalid credentials' }
@@ -531,6 +566,7 @@ Additionally, a **Guest** (unauthenticated) role exists, which can only access `
 4. SESSION IS ESTABLISHED
    File: app/helpers/Auth.php → startSession() (line 14)
    - Sets $_SESSION['user_id'], $_SESSION['user_type'], $_SESSION['login_time'], $_SESSION['user_agent']
+   - $_SESSION['admin_portal'] survives the session_id regeneration (session data persists)
    - If remember flag → generates token, stores SHA-256 hash in remember_tokens table, sets 30-day cookie
 
 5. RESPONSE SENT TO CLIENT
@@ -538,13 +574,14 @@ Additionally, a **Guest** (unauthenticated) role exists, which can only access `
    - Returns { status: 'success', data: { user_id, name, type } }
 
 6. CLIENT REDIRECTS
-   File: public/login.php → handleLogin() (line 314-323)
-   - On success → window.location.href = 'dashboard/{driver|owner|admin}.php'
+   File: public/login.php → handleLogin() (line 314-323)  /  public/admin-login.php → handleAdminLogin()
+   - On success → window.location.href = 'dashboard/{driver|owner}.php'  (from public login)
+   - Admin → window.location.href = 'dashboard/admin.php'  (from admin-login.php)
 
 7. DASHBOARD VERIFIES SESSION
    File: e.g., public/dashboard/driver.php (line 6) → Auth::requireUserType('driver')
    - Calls requireLogin() → isSessionValid() → checks login_time timeout and user_agent match
-   - If invalid → redirects to login.php?session=expired
+   - If invalid → redirects to login.php?session=expired (admins land on the public login which has no admin tab — they must re-type the admin-login.php URL)
 
 SUBSEQUENT REQUESTS:
    File: app/helpers/Auth.php (lines 159-174)
@@ -616,6 +653,8 @@ The `activity_logs.details` column is defined as `TEXT` in `database/schema.sql`
 - Driver notifications: `"Charging session started. Total cost: NPR X.XX (NPR 50.00 reservation + NPR Y.YY charging)."`
 - Driver notifications: `"Charging stopped early. Payment already made is NOT refunded."`
 - This supports notification rendering in `driver.php`, `owner_sections/notifications.php`, and `admin_sections/notifications.php` without JSON parsing.
+
+**Update 2026-12-28:** a central `format_log_details()` helper in `config.php` now humanizes JSON payloads (e.g., `google_login` details `{"email":"...","user_type":"owner"}` → `"Email: x · User type: owner"`) before rendering. Applied in `Notifications::summary()` (covers all bell dropdowns) and all three notifications tables. Plain-text details pass through unchanged.
 
 Three notification actions are actively written for driver-facing alerts: `session_started` (`api/bookings.php:283`), `session_stopped` (`api/bookings.php:385`), and `booking_expired` (`app/helpers/SessionTicker.php:43`). Each inserts into `activity_logs` scoped to the affected `user_id`, rendered by `sections/notifications.php`.
 
@@ -823,7 +862,7 @@ CRM, SaaS subscription management, and advanced charting dashboards were deliber
 - **Converted from `.html` to `.php`** with PHP session redirect at top — authenticated users bypass landing and go straight to their role dashboard
 - **Zenith CSS Integration:** Replaced `landing.css` with `assets/css/dashboard.css`. All styling uses CSS variables (`--background`, `--card`, `--primary`, `--foreground`, `--border`, `--radius`, `--muted-foreground`, `--header-height`)
 - **Option 2 Topbar:** Fixed header with `WattPulse` brand title + `EV Charging Network` subtitle; Login (`.btn-sm .btn-secondary`) and Register (`.btn-sm .btn-primary`) buttons
-- **3 Role Cards:** `.role-card` grid with Driver Hub, Station Owner Portal, and Admin Access — each with contextual CTA buttons
+- **2 Role Cards:** `.role-card` grid with Driver Hub and Station Owner Portal — each with contextual CTA buttons. ~~Admin Access card~~ removed 2026-12-28 (admin sign-in now on the unlinked `admin-login.php` only)
 - **Responsive:** 3-column role cards → 1-column on mobile; feature grid 3→2→1; footer 4→2→1
 
 #### Login Page (`public/login.php`)
@@ -1166,7 +1205,10 @@ Working help-desk loop across all three dashboards, deliberately minimal:
 - **Section UIs are server-rendered**: `loadSection()` refetches section HTML on every navigation, so lists are always fresh with zero rendering JS. Driver/owner get a submission form plus their own ticket cards (status badges, admin replies highlighted); admin gets a triage queue with status-filter chips, per-ticket reply box, and Mark-Resolved. The former static stubs' stray `</write_to_file>` debris lines were removed codebase-wide (14 lines / 13 files).
 - **Notifications reuse:** new tickets insert an `activity_logs` bell row visible to admins; admin replies insert one scoped to the submitter via the extended `Notifications::scope()` (drivers matched through a `support_tickets` EXISTS clause; owners via the existing `owner_id` column).
 
-Regression coverage: integration suite checks 49–57 — creation by both roles, bidirectional list scoping, cross-ID read/reply rejection, missing-CSRF 403, admin visibility + reply (status advance + bell row asserted in DB), resolve transition, guest redirect. Teardown wipes support rows and the disposable test-admin.
+Regression coverage: integration suite checks 49–57 — creation by both roles, bidirectional list scoping, cross-ID read/reply rejection, missing-CSRF 403, admin visibility + reply (status advance + bell row asserted in DB), resolve transition, guest redirect; quota enforcement (49a–49e). Teardown wipes support rows and the disposable test-admin.
+
+**Update 2026-12-29 (support-page reliability batch):** (1) **Server-enforced ticket quota** — `api/support.php` create now rejects with HTTP 429 once a user holds `SUPPORT_MAX_OPEN_TICKETS` (3) unresolved tickets or has created `SUPPORT_MAX_TICKETS_PER_DAY` (5) in a rolling 24h window (constants in `config.php`; no schema change — reuses `created_at` + existing indexes). Driver/owner support sections render a live "Limits: X/3 open · Y/5 per 24h" hint and server-disable the submit button at cap; client adds empty-field toasts + non-JSON-response handling. Suite 49a–49e asserts both 429 paths with real HTTP codes. (2) **AJAX script hydration** — `loadSection()` (driver.php + owner.php) now re-executes `<script>` tags after `innerHTML` injection (browsers never run innerHTML-inserted scripts), fixing the "?page=support needs a manual refresh before Send Ticket works" bug. Headless-Chrome probe verified: AJAX-navigate to support, click Send Ticket with empty fields → validation toast fires with zero console errors and zero network POSTs. (3) **Early toast/logout helpers** — `showToast` + `logout` are now defined in a `<head>` inline block in `driver.php`/`owner.php` (same early-availability pattern as login/register), killing the `ReferenceError: showToast/logout is not defined` console errors; the late duplicate `logout()` defs were removed. (4) **`owner.php` null-guards** on `toggleStationView`/`submitStation` (stations section swapped mid-flight). (5) **`admin-login.php`** fetch/redirect switched from the `APP_URL` echo to root-absolute `/EE/...` paths — host-agnostic, so the login POST stays same-origin (CSP `connect-src 'self'`) even when opened via `127.0.0.1`. **Known unfixed:** `admin.php`'s shell still loads `dashboard.js` at end-of-body and lacks the same script-rehydration in its `loadSection()` — its support section survives only thanks to `typeof` guards and `onclick=` handlers; apply the same 6-line hydration there if admin AJAX sections ever grow initialization scripts.
+**Update 2026-12-29 (queue + wait-time + live-location batch):** (1) **Queue fixes in `api/bookings.php`** - `initiate_payment` now sets a queued booking's `arrival_deadline` to the active session's `session_ends_at + 20 min` (the old flat now+20min deadline let the SessionTicker auto-cancel queued drivers before the charger freed); `initiate_charging_payment` and `confirm_charging_payment` reject with "Charger is still in use." while another session is charging on the same charger - the confirm-side check runs inside the transaction with `FOR UPDATE`, and the status UPDATE is re-guarded (`WHERE status='booked'` + rowCount) to close the fetch-to-transaction race. Suite cases 62a-62g (deadline delta asserted at exactly 1200s, both start-attempts blocked, free charger keeps now+20). (2) **Wait times in Find Stations** - new `app/helpers/WaitTime.php` (single source) classifies each charger as free / wait ("Free in ~X min", seconds computed in SQL via TIMESTAMPDIFF and floored at 0) / full (mirrors the initiate_payment queue rules; `pending_payment` now counts as active everywhere, including the available numbers). Consumers: the Find Stations card list (server-rendered label + available count), the booking-modal charger list (`wait_label`), and a driver-only `GET api/stations.php?wait_times=1` (ticks overdue sessions first) polled every 30s from driver.php - the timer starts/stops on section enter/leave. Only aggregate counts are exposed - never other drivers' names, battery or booking IDs. Suite 62h-62j. (3) **Live driver location on the dashboard card** - the active-booking card renders a countdown row (the 12s pollTick updates its text only - the map is never rebuilt) with a small Leaflet map + status line beneath ("X km from <station> - updated just now/X s ago"); with no active booking it falls back to the nearest approved/active station ranked from the app's default coordinates (the driver's real GPS fix is client-only - never sent or stored). `watchPosition(enableHighAccuracy)` moves the marker in place; `clearWatch` + `map.remove()` run on every section change; permission-denied/unavailable renders an inline message (no alert()). Headless-Chrome probe evidence: map init, teardown on switch, re-init after AJAX return, countdown decrementing 583:59 -> 583:45 -> 583:33, wait labels rendering, zero console errors across three section switches. Known limitation: geolocation requires http://localhost or HTTPS - browsers block it on LAN-IP phones by design. Stale-doc notes superseded by this entry: the P2P flow description's flat "arrival deadline = +20 min" claim (queue case now extends it) and any "zero rendering JS" phrasing for Find Stations (cards now carry the shared wait helper).
 - **Station lifecycle notifications (added post-commit):** admin approve/reject now writes an owner-addressed `activity_logs` row (`action='station_approved'/'station_rejected'`) so the owner's bell fires on both transitions; covered by checks 58–61 including a driver-scoping isolation assertion.
 
 ---

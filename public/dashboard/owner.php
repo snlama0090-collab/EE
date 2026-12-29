@@ -46,6 +46,33 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
     <meta name="csrf-token" content="<?php echo htmlspecialchars(Csrf::token()); ?>">
     <script src="../assets/js/csrf.js"></script>
     <script src="../assets/js/validators.js"></script>
+    <script>
+        // showToast + logout defined early (head): section partials - server-rendered
+        // below and AJAX-injected - reference these before dashboard.js and the
+        // main script block at the end of <body> have parsed. Same early-availability
+        // fallback pattern as login.php / register.php (dashboard.js redefines
+        // showToast identically once it loads).
+        function showToast(message, type, duration) {
+            type = type || 'info';
+            duration = duration || 4000;
+            var container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(function () {
+                toast.className = toast.className + ' toast-hiding';
+                setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 200);
+            }, duration);
+        }
+        function logout() { window.location.href = '../logout.php'; }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -160,20 +187,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
             </div>
             <div class="dropdown-footer" onclick="loadSection('notifications')">View all notifications</div>
         </div>
-        <!-- Profile -->
-        <div class="header-profile-pic" id="profile-btn" style="display:flex; align-items:center; justify-content:center; background:var(--muted); color:var(--foreground); font-size:14px; cursor:pointer;">
-            <img src="<?php echo htmlspecialchars($profilePicPath); ?>" alt="Profile" style="width:32px;height:32px;border-radius:var(--radius);object-fit:cover;">
-        </div>
-        <div class="dropdown profile-dropdown" id="profile-dropdown">
-            <div class="dropdown-user">
-                <div class="user-name"><?php echo htmlspecialchars($owner['company_name']); ?></div>
-                <div class="user-email"><?php echo htmlspecialchars($owner['email']); ?></div>
-            </div>
-            <div class="dropdown-body">
-                <div class="dropdown-item" onclick="loadSection('profile')"><i class="fas fa-store" style="width:16px;"></i> Company Profile</div>
-            </div>
-            <div class="dropdown-footer" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
-        </div>
+        <!-- Profile/logout nav + pfp live in the sidebar only; the old duplicate
+             header dropdown AND its leftover avatar square were removed -->
     </div>
 </div>
 
@@ -301,6 +316,14 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
                     // transparently — never inject the login page into the dashboard.
                     if (html.includes('id="login-form"')) { window.location.href = '../login.php'; return; }
                     contentArea.innerHTML = html;
+                    // innerHTML-inserted <script> tags never execute - recreate
+                    // each one so section partials (support form etc.) hydrate
+                    // on AJAX navigation without a manual page refresh.
+                    contentArea.querySelectorAll('script').forEach(function (old) {
+                        var s = document.createElement('script');
+                        s.textContent = old.textContent;
+                        old.replaceWith(s);
+                    });
                     initializeSection(sectionName);
                 })
                 .catch(error => {
@@ -379,6 +402,20 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
             initializeSection(currentSection);
         }
 
+        // Shared reverse-geocode → fills the register form's address/city inputs.
+        // Also called once on form open for the default marker so the fields
+        // never sit empty before the user interacts with the map.
+        function geocodeToInputs(lat, lon) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                .then(r => r.json())
+                .then(data => {
+                    const addrInput = document.getElementById('address-input');
+                    const cityInput = document.getElementById('city-input');
+                    if (addrInput) addrInput.value = data.display_name || '';
+                    if (cityInput) cityInput.value = data.address.city || data.address.town || data.address.village || '';
+                });
+        }
+
         function initLocationPickerMap() {
             const mapPicker = document.getElementById('map-picker');
             if (!mapPicker) return;
@@ -409,14 +446,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
                 lonInput.value = position.lng.toFixed(6);
                 
                 // Get location details via reverse geocoding
-                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.lat}&lon=${position.lng}`)
-                    .then(r => r.json())
-                    .then(data => {
-                        const addrInput = document.getElementById('address-input');
-                        const cityInput = document.getElementById('city-input');
-                        if (addrInput) addrInput.value = data.display_name || '';
-                        if (cityInput) cityInput.value = data.address.city || data.address.town || data.address.village || '';
-                    });
+                geocodeToInputs(position.lat, position.lng);
             });
 
             map.on('click', function(e) {
@@ -425,19 +455,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
                 lonInput.value = e.latlng.lng.toFixed(6);
                 
                 // Trigger geocoding
-                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${e.latlng.lat}&lon=${e.latlng.lng}`)
-                    .then(r => r.json())
-                    .then(data => {
-                        const addrInput = document.getElementById('address-input');
-                        const cityInput = document.getElementById('city-input');
-                        if (addrInput) addrInput.value = data.display_name || '';
-                        if (cityInput) cityInput.value = data.address.city || data.address.town || data.address.village || '';
-                    });
+                geocodeToInputs(e.latlng.lat, e.latlng.lng);
             });
-        }
-
-        function logout() {
-            window.location.href = '../logout.php';
         }
 
         function toggleSidebar() {
@@ -465,10 +484,16 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
         let chargerCount = 0;
 
         function toggleStationView(viewId) {
+            if (!document.getElementById(viewId)) return; // stations section not in DOM (AJAX swap race)
             document.getElementById('list-view').style.display = 'none';
             document.getElementById('register-view').style.display = 'none';
             document.getElementById('chargers-management-view').style.display = 'none';
             document.getElementById(viewId).style.display = 'block';
+
+            // The + Register button is redundant while the form (with its own
+            // Cancel button) is open — hide it until we're back on the list.
+            var regBtn = document.getElementById('register-station-btn');
+            if (regBtn) regBtn.style.display = (viewId === 'list-view') ? '' : 'none';
 
             // Leaflet renders at the size its container was when initialized.
             // If the container was hidden (display:none), tiles only load partially.
@@ -480,6 +505,15 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
                 if (document.querySelectorAll('.charger-config-row').length === 0) {
                     addChargerRow();
                 }
+
+                // Pre-fill address/city from the default marker position so the
+                // fields don't look empty/disabled before the user touches the map.
+                var addrEl = document.getElementById('address-input');
+                var latEl = document.getElementById('lat-input');
+                var lonEl = document.getElementById('lon-input');
+                if (addrEl && !addrEl.value.trim() && latEl && lonEl) {
+                    geocodeToInputs(latEl.value, lonEl.value);
+                }
             }
         }
 
@@ -489,6 +523,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
             const row = document.createElement('div');
             row.className = 'charger-config-row';
             row.id = `charger-row-${chargerCount}`;
+            // flex row so select/input/unit/delete sit on one line (children use flex:2/flex:1)
+            row.style.cssText = 'display:flex; gap:8px; align-items:center;';
             row.innerHTML = `
                 <select class="sort-select" style="margin: 0; flex: 2;" required name="charger_type_${chargerCount}">
                     <option value="DC Fast">DC Fast (CCS2)</option>
@@ -497,7 +533,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
                     <option value="AC 7.4kW">AC 7.4kW Type 2</option>
                     <option value="GB/T Fast DC">GB/T Fast DC</option>
                 </select>
-                <input type="number" class="location-input" style="flex: 1;" placeholder="Wattage (kW)" min="1" max="350" required name="charger_wattage_${chargerCount}" value="22">
+                <input type="number" class="location-input" style="flex: 1;" aria-label="Wattage (kW)" placeholder="Wattage (kW)" min="1" max="350" required name="charger_wattage_${chargerCount}" value="22">
+                <span style="align-self:center; font-size:13px; font-weight:600; color:var(--muted-foreground); white-space:nowrap;">kW</span>
                 <button type="button" class="btn btn-danger" style="padding: 12px;" onclick="removeChargerRow(${chargerCount})">
                     <i class="fas fa-trash"></i>
                 </button>
@@ -512,6 +549,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'owner', $user['profile_pic'
 
         async function submitStation(event) {
             event.preventDefault();
+            if (!document.getElementById('station-register-form')) return; // section swapped mid-submit
             const name = document.getElementById('name').value;
             const description = document.getElementById('description').value;
             const latitude = document.getElementById('lat-input').value;

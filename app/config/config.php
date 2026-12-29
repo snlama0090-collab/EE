@@ -114,6 +114,10 @@ define('CHARGER_WATTAGE_MIN_KW', 1);
 define('CHARGER_WATTAGE_MAX_KW', 350);       // mirrors the owner station form input max
 define('CHARGER_TYPES', ['DC Fast', 'AC 22kW', 'AC 11kW', 'AC 7.4kW', 'GB/T Fast DC']);
 
+// ===== SUPPORT TICKET LIMITS (server-enforced in api/support.php; mirrored in the support sections) =====
+define('SUPPORT_MAX_OPEN_TICKETS', 3);    // max unresolved (open/in_progress) tickets per user
+define('SUPPORT_MAX_TICKETS_PER_DAY', 5); // max tickets per user in a rolling 24h window
+
 // ===== FEATURE FLAGS =====
 // Client ID is public but environment-specific — keep it in .env (see .env.example).
 define('GOOGLE_CLIENT_ID', $_ENV['GOOGLE_CLIENT_ID'] ?? '');
@@ -304,6 +308,24 @@ function hash_password($password) {
  */
 function verify_password($password, $hash) {
     return password_verify($password, $hash);
+}
+
+/**
+ * Humanize activity_logs.details for display: some loggers write JSON
+ * (e.g. google_login {"email":"...","user_type":"owner"}) — decode it into
+ * readable "Email: x · User type: owner"; pass plain strings through.
+ */
+function format_log_details($details) {
+    if (!is_string($details) || $details === '') return '';
+    $decoded = json_decode($details, true);
+    if (is_array($decoded)) {
+        $parts = [];
+        foreach ($decoded as $k => $v) {
+            if (is_scalar($v)) $parts[] = ucfirst(str_replace('_', ' ', $k)) . ': ' . $v;
+        }
+        if ($parts) return implode(' · ', $parts);
+    }
+    return $details;
 }
 
 /**

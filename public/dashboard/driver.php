@@ -46,6 +46,33 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
     <meta name="csrf-token" content="<?php echo htmlspecialchars(Csrf::token()); ?>">
     <script src="../assets/js/csrf.js"></script>
     <script src="../assets/js/validators.js"></script>
+    <script>
+        // showToast + logout defined early (head): section partials - server-rendered
+        // below and AJAX-injected - reference these before dashboard.js and the
+        // main script block at the end of <body> have parsed. Same early-availability
+        // fallback pattern as login.php / register.php (dashboard.js redefines
+        // showToast identically once it loads).
+        function showToast(message, type, duration) {
+            type = type || 'info';
+            duration = duration || 4000;
+            var container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(function () {
+                toast.className = toast.className + ' toast-hiding';
+                setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 200);
+            }, duration);
+        }
+        function logout() { window.location.href = '../logout.php'; }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -86,20 +113,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             </div>
             <div class="dropdown-footer" onclick="loadSection('notifications')">View all notifications</div>
         </div>
-        <!-- Profile -->
-        <div class="header-profile-pic" id="profile-btn" style="display:flex; align-items:center; justify-content:center; background:var(--muted); color:var(--foreground); font-size:14px; cursor:pointer;">
-            <img src="<?php echo htmlspecialchars($profilePicPath); ?>" alt="Profile" style="width:32px;height:32px;border-radius:var(--radius);object-fit:cover;">
-        </div>
-        <div class="dropdown profile-dropdown" id="profile-dropdown">
-            <div class="dropdown-user">
-                <div class="user-name"><?php echo htmlspecialchars($user['name']); ?></div>
-                <div class="user-email"><?php echo htmlspecialchars($user['email']); ?></div>
-            </div>
-            <div class="dropdown-body">
-                <div class="dropdown-item" onclick="loadSection('profile')"><i class="fas fa-user" style="width:16px;"></i> Profile</div>
-            </div>
-            <div class="dropdown-footer" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
-        </div>
+        <!-- Profile/logout nav + pfp live in the sidebar only; the old duplicate
+             header dropdown AND its leftover avatar square were removed -->
     </div>
 </div>
 
@@ -176,6 +191,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
 
             // Stop polling when switching sections to avoid stale network strain
             stopPolling();
+            stopWaitTimeTimer();
+            teardownDriverLocationMap();
 
             // Update URL without reloading
             if (currentSection !== sectionName) {
@@ -200,7 +217,16 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                     // Expired session: Auth::boot() 302s to login.php and fetch follows it
                     // transparently — never inject the login page into the dashboard.
                     if (html.includes('id="login-form"')) { window.location.href = '../login.php'; return; }
-                    contentArea.innerHTML = html; initializeSection(sectionName);
+                    contentArea.innerHTML = html;
+                    // innerHTML-inserted <script> tags never execute - recreate
+                    // each one so section partials (support form etc.) hydrate
+                    // on AJAX navigation without a manual page refresh.
+                    contentArea.querySelectorAll('script').forEach(function (old) {
+                        var s = document.createElement('script');
+                        s.textContent = old.textContent;
+                        old.replaceWith(s);
+                    });
+                    initializeSection(sectionName);
                 })
                 .catch(() => {
                     contentArea.innerHTML = `
@@ -219,6 +245,12 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             if (sectionName === 'bookings') {
                 initCountdowns();
             }
+            if (sectionName === 'dashboard') {
+                initDriverLocationMap();
+            }
+            if (sectionName === 'find-stations') {
+                startWaitTimeTimer();
+            }
         }
 
         // Run once on initial page load for the pre-rendered section
@@ -234,7 +266,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                 .then(r => r.json())
                 .then(data => {
                     const name = data.address?.city || data.address?.town || data.address?.village || data.address?.county || 'Kathmandu';
-                    updateUserMarker(userLocation.lat, userLocation.lng, name);
+                    updateUserMarker(userLocation.lat, userLocation.lng, name, true);
                 }).catch(() => {});
         }
 
@@ -249,17 +281,23 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
 
             map = L.map('map', { scrollWheelZoom: false }).setView([userLocation.lat, userLocation.lng], 12);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
-            updateUserMarker(userLocation.lat, userLocation.lng, 'Kathmandu');
+            updateUserMarker(userLocation.lat, userLocation.lng, 'Kathmandu', true);
             map.on('click', function() { map.scrollWheelZoom.enable(); });
             document.addEventListener('click', function(e) { if (!e.target.closest('#map')) { map.scrollWheelZoom.disable(); } });
         }
 
-        function updateUserMarker(lat, lon, placeName) {
+        function updateUserMarker(lat, lon, placeName, isDefault) {
             userLocation.lat = lat; userLocation.lng = lon;
             if (!map) return;
             if (userMarker) map.removeLayer(userMarker);
+            // isDefault: the pin sits on the built-in Kathmandu fallback, NOT the
+            // user's detected position — never label the fallback "Your location"
+            // (it contradicted the "Location not detected" status banner).
+            var label = isDefault
+                ? '<i class="fas fa-map-marker-alt"></i> <strong>Default location</strong> — ' + escapeHtml(placeName || 'Kathmandu')
+                : '<i class="fas fa-map-marker-alt"></i> <strong>Your location</strong>' + (placeName ? ' — ' + escapeHtml(placeName) : '');
             userMarker = L.circleMarker([lat, lon], { radius: 8, fillColor: '#FF6B6B', color: '#FF8E72', weight: 3, opacity: 1, fillOpacity: 0.8 })
-                .addTo(map).bindPopup('<i class="fas fa-map-marker-alt"></i> ' + (placeName || 'Your Location')).openPopup();
+                .addTo(map).bindPopup(label).openPopup();
             map.setView([lat, lon], 12);
         }
 
@@ -310,8 +348,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                         <strong style="font-size:13px;">${safeName}</strong>
                         ${city ? `<div style="color:#8E8E93;">${escapeHtml(city)}</div>` : ''}
                         <div style="margin-top:4px;">
-                            <i class="fas fa-plug"></i> ${chargerCount} Chargers
-                            (${available} available)
+                            <i class="fas fa-plug"></i> ${chargerCount} ${chargerCount == 1 ? 'Charger' : 'Chargers'} (${available} available)
                         </div>
                         <div style="color:#8E8E93;">
                             ${chargerTypes.slice(0, 3).map(t => escapeHtml(t.trim())).filter(Boolean).join(', ') || 'Standard'}
@@ -405,7 +442,12 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                 var dist = (isNaN(slat) || isNaN(slon)) ? 0 : calculateDistance(ulat, ulon, slat, slon);
                 c.dataset.distance = dist.toFixed(1);
                 var span = c.querySelector('.station-distance');
-                if (span) span.textContent = dist.toFixed(1);
+                if (span) {
+                    span.textContent = dist.toFixed(1);
+                    // Distance stays hidden until a real location has been detected.
+                    var item = span.closest('.detail-item');
+                    if (item) item.style.display = 'flex';
+                }
             });
             addStationsToMap(); filterStations();
         }
@@ -515,7 +557,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                     box.style.position = 'relative';
 
                     let chargerOptions = station.chargers.map(c => {
-                        const label = `#${c.charger_number} — ${c.charger_type} (${c.wattage_kw}kW) — ${c.display_status}`;
+                        const label = `#${c.charger_number} — ${c.charger_type} (${c.wattage_kw}kW) — ${c.wait_label || c.display_status}`;
                         const disabled = c.bookable ? '' : 'disabled';
                         return `<option value="${c.id}" ${disabled}>${label}</option>`;
                     }).join('');
@@ -533,7 +575,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                     box.innerHTML = `
                         <div style="margin-bottom:20px;">
                             <h3 style="margin-bottom:4px;"><i class="fas fa-plug"></i> ${station.name}</h3>
-                            <p style="color:var(--gray); font-size:13px;">Pay a flat reservation fee of NPR 50. Battery % and charging cost will be calculated when you start the session.</p>
+                            <p style="color:var(--gray); font-size:13px;">NPR 50 flat booking fee. Charging cost is calculated at session start.</p>
                             <div style="font-size:12px; color:#f5b301; margin-top:6px;">
                                 ★ ${Number(station.average_rating || 0).toFixed(1)} / 5 · ${reviews.length} review${reviews.length === 1 ? '' : 's'}
                             </div>
@@ -848,7 +890,123 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             }
         }
 
-        // --- polling loop for active booking timers ---
+// --- Find Stations: 30s wait-time refresh (?wait_times=1) ---
+        let waitTimeTimer = null;
+
+        function startWaitTimeTimer() {
+            if (waitTimeTimer) return; // already running
+            refreshWaitTimes();
+            waitTimeTimer = setInterval(refreshWaitTimes, 30000);
+        }
+
+        function stopWaitTimeTimer() {
+            if (waitTimeTimer) { clearInterval(waitTimeTimer); waitTimeTimer = null; }
+        }
+
+        function refreshWaitTimes() {
+            if (currentSection !== 'find-stations') { stopWaitTimeTimer(); return; }
+            fetch('/EE/api/stations.php?wait_times=1')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.status !== 'success' || currentSection !== 'find-stations') return;
+                    const waits = res.data || {};
+                    document.querySelectorAll('.station-card').forEach(card => {
+                        const w = waits[card.dataset.stationId];
+                        if (!w) return;
+                        card.dataset.available = w.available;
+                        const avail = card.querySelector('.available-chargers');
+                        if (avail) avail.textContent = w.available;
+                        let span = card.querySelector('.station-wait');
+                        if (!span && w.label) {
+                            span = document.createElement('span');
+                            span.className = 'station-wait';
+                            span.style.cssText = 'margin-left:6px;font-weight:600;font-size:12px;';
+                            if (avail && avail.parentNode) avail.parentNode.appendChild(span);
+                        }
+                        if (span) {
+                            span.textContent = w.label || '';
+                            span.style.color = w.state === 'free' ? '#34C759' : (w.state === 'wait' ? '#f5b301' : 'var(--danger)');
+                        }
+                    });
+                })
+                .catch(() => {});
+        }
+
+        // --- Live driver location on the dashboard card (never sent to the server) ---
+        let driverLocMap = null, driverLocMarker = null, driverLocWatchId = null,
+            driverLocAgeTimer = null, driverLocLastFix = 0, driverLocStation = null, driverLocDistanceKm = 0;
+
+        function setDriverLocStatus(text) {
+            var el = document.getElementById('driver-location-status');
+            if (el) el.textContent = text;
+        }
+
+        function initDriverLocationMap() {
+            teardownDriverLocationMap(); // never re-init on a live container
+            const el = document.getElementById('driver-location-map');
+            if (!el) return; // section without the container
+            var lat = parseFloat(el.dataset.stationLat), lon = parseFloat(el.dataset.stationLng);
+            if (isNaN(lat) || isNaN(lon)) return;
+            driverLocStation = { name: el.dataset.stationName || 'Station', lat: lat, lon: lon };
+
+            try {
+                driverLocMap = L.map('driver-location-map', { scrollWheelZoom: false, attributionControl: false }).setView([lat, lon], 14);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(driverLocMap);
+                L.marker([lat, lon]).addTo(driverLocMap).bindPopup(escapeHtml(driverLocStation.name));
+                driverLocMarker = L.circleMarker([lat, lon], { radius: 7, fillColor: '#007AFF', color: '#fff', weight: 2, fillOpacity: 1 }).addTo(driverLocMap);
+                driverLocMarker.bindPopup('Your location');
+            } catch (e) {
+                setDriverLocStatus('Map could not be initialised.');
+                return;
+            }
+
+            if (!navigator.geolocation) {
+                setDriverLocStatus('Live location is not supported by this browser.');
+                return;
+            }
+
+            var fitted = false;
+            driverLocWatchId = navigator.geolocation.watchPosition(function (pos) {
+                driverLocLastFix = Date.now();
+                var p = pos.coords;
+                driverLocMarker.setLatLng([p.latitude, p.longitude]);
+                driverLocDistanceKm = calculateDistance(p.latitude, p.longitude, driverLocStation.lat, driverLocStation.lon);
+                if (!fitted && driverLocDistanceKm > 0.05) {
+                    driverLocMap.fitBounds(L.latLngBounds([[p.latitude, p.longitude], [driverLocStation.lat, driverLocStation.lon]]), { padding: [20, 20], maxZoom: 15 });
+                    fitted = true;
+                }
+                updateDriverLocAge();
+            }, function (err) {
+                setDriverLocStatus(err.code === err.PERMISSION_DENIED
+                    ? 'Location permission denied - allow location access to see your live distance.'
+                    : 'Live location unavailable right now.');
+            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+
+            driverLocAgeTimer = setInterval(updateDriverLocAge, 1000);
+            setDriverLocStatus('Waiting for your location...');
+        }
+
+        function updateDriverLocAge() {
+            if (!driverLocLastFix || !driverLocStation) return;
+            var age = Math.round((Date.now() - driverLocLastFix) / 1000);
+            setDriverLocStatus(driverLocDistanceKm.toFixed(1) + ' km from ' + driverLocStation.name
+                + ' - updated ' + (age < 5 ? 'just now' : age + ' s ago'));
+        }
+
+        function teardownDriverLocationMap() {
+            if (driverLocWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(driverLocWatchId);
+                driverLocWatchId = null;
+            }
+            if (driverLocAgeTimer) { clearInterval(driverLocAgeTimer); driverLocAgeTimer = null; }
+            if (driverLocMap) { try { driverLocMap.remove(); } catch (e) {} driverLocMap = null; }
+            driverLocMarker = null;
+            driverLocStation = null;
+            driverLocLastFix = 0;
+            driverLocDistanceKm = 0;
+        }
+
+                // --- polling loop for active booking timers ---
         let pollingInterval = null;
 
         function startPollingIfNeeded() {
@@ -889,7 +1047,8 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                         }
                         return;
                     }
-                    // Update any visible countdown displays
+                    // Update any visible countdown rows - text only, never rebuild
+                    // the section DOM (the dashboard location map must survive these ticks).
                     document.querySelectorAll('[data-booking-id]').forEach(el => {
                         const bid = parseInt(el.dataset.bookingId);
                         const booking = active.find(b => b.id === bid);
@@ -897,22 +1056,16 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
                         const now = Date.now();
                         const sessEnd = new Date(booking.session_ends_at.replace(' ', 'T') + '+05:45').getTime();
 
-                        let display = el.querySelector('.timer-display');
-                        if (!display) {
-                            display = document.createElement('div');
-                            display.className = 'timer-display';
-                            el.querySelector('.booking-status-area')?.appendChild(display);
-                        }
+                        const row = el.querySelector('.booking-countdown-row');
+                        if (!row) return; // cards without a row run their own countdown spans
 
                         if (now < sessEnd) {
-                            // Active charging — green countdown
                             const sec = Math.max(0, Math.floor((sessEnd - now) / 1000));
                             const m = Math.floor(sec / 60);
                             const s = sec % 60;
                             el.style.borderLeftColor = '#34C759';
-                            display.innerHTML = `<span style="color:#34C759;font-weight:600;">⚡ Charging — ${m}:${String(s).padStart(2,'0')} remaining</span>`;
+                            row.textContent = 'Charging - ' + m + ':' + String(s).padStart(2, '0') + ' remaining';
                         } else {
-                            // Timer expired — trigger reload
                             stopPolling();
                             if (currentSection === 'bookings' || currentSection === 'dashboard') {
                                 loadSection(currentSection, true);
@@ -925,7 +1078,6 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
 
         // Start polling on page load if needed
         document.addEventListener('DOMContentLoaded', startPollingIfNeeded);
-        function logout() { window.location.href = '../logout.php'; }
 
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('active');

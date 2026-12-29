@@ -22,7 +22,7 @@ $total_favorites = $stmt->fetch()['total_favorites'] ?? 0;
 
 // Fetch active bookings
 $stmt = $db->prepare("
-    SELECT b.*, s.name as station_name, s.address, c.charger_number, c.charger_type, c.wattage_kw
+    SELECT b.*, s.name as station_name, s.address, s.latitude, s.longitude, c.charger_number, c.charger_type, c.wattage_kw
     FROM bookings b
     JOIN chargers c ON b.charger_id = c.id
     JOIN stations s ON c.station_id = s.id
@@ -32,6 +32,27 @@ $stmt = $db->prepare("
 ");
 $stmt->execute([$user_id]);
 $active_bookings = $stmt->fetchAll();
+
+// Station shown on the live-location map: the active booking's station, or
+// (no active booking) the nearest approved+active station to the app's default
+// coordinates - the driver's real position is client-only and never sent here.
+$map_station = null;
+if (!empty($active_bookings) && $active_bookings[0]['latitude'] !== null && $active_bookings[0]['longitude'] !== null) {
+    $map_station = [
+        'name' => $active_bookings[0]['station_name'],
+        'latitude' => $active_bookings[0]['latitude'],
+        'longitude' => $active_bookings[0]['longitude'],
+    ];
+}
+if (!$map_station) {
+    $stmt = $db->prepare("SELECT name, latitude, longitude FROM stations
+        WHERE approval_status = 'approved' AND is_active = TRUE AND deactivated_at IS NULL
+        ORDER BY POW(latitude - 27.7172, 2) + POW(longitude - 85.3240, 2) ASC
+        LIMIT 1");
+    $stmt->execute();
+    $near = $stmt->fetch();
+    if ($near) $map_station = $near;
+}
 ?>
 
 <!-- STATS OVERVIEW CARDS -->
@@ -86,7 +107,7 @@ $active_bookings = $stmt->fetchAll();
 
         <?php if (count($active_bookings) > 0): ?>
             <div style="display: flex; flex-direction: column; gap: 16px;">
-                <?php foreach ($active_bookings as $booking): 
+                <?php foreach ($active_bookings as $idx => $booking): 
                     $badge = $booking['status'] === 'charging' ? 'badge-warning' : 'badge-info';
                 ?>
                 <div data-booking-id="<?php echo $booking['id']; ?>" style="border: 1px solid var(--border); border-radius: 10px; padding: 16px; position: relative;">
@@ -116,6 +137,20 @@ $active_bookings = $stmt->fetchAll();
                             <i class="fas fa-clock" style="margin-right:4px;"></i> Arrive before: <?php echo date('g:i A', strtotime($booking['arrival_deadline'])); ?>
                         </div>
                     <?php endif; ?>
+<?php if ($booking['status'] === 'charging' && $booking['session_ends_at']):
+                        $sec = max(0, strtotime($booking['session_ends_at']) - time());
+                        $mm = intdiv($sec, 60); $ss = $sec % 60; ?>
+                        <div class="booking-countdown-row" style="font-size: 11px; margin-top: 8px; color: #34C759; font-weight: 600;">
+                            <i class="fas fa-bolt" style="margin-right:4px;"></i> Charging - <?php echo $mm; ?>:<?php echo str_pad($ss, 2, '0', STR_PAD_LEFT); ?> remaining
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($idx === 0 && $map_station): ?>
+                        <div id="driver-location-map" style="height:180px;border-radius:10px;margin-top:10px;z-index:0;"
+                             data-station-lat="<?php echo $map_station['latitude']; ?>"
+                             data-station-lng="<?php echo $map_station['longitude']; ?>"
+                             data-station-name="<?php echo htmlspecialchars($map_station['name']); ?>"></div>
+                        <div id="driver-location-status" style="font-size:11px;color:var(--gray);margin-top:6px;">Loading live location...</div>
+                    <?php endif; ?>
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -126,6 +161,14 @@ $active_bookings = $stmt->fetchAll();
                 <button class="btn btn-primary btn-sm" style="margin-top: 12px;" onclick="loadSection('find-stations')">
                     Find Stations & Book
                 </button>
+<?php if ($map_station): ?>
+                    <p style="font-size:12px;margin-top:16px;">Nearest station: <?php echo htmlspecialchars($map_station['name']); ?></p>
+                    <div id="driver-location-map" style="height:180px;border-radius:10px;margin-top:8px;z-index:0;"
+                         data-station-lat="<?php echo $map_station['latitude']; ?>"
+                         data-station-lng="<?php echo $map_station['longitude']; ?>"
+                         data-station-name="<?php echo htmlspecialchars($map_station['name']); ?>"></div>
+                    <div id="driver-location-status" style="font-size:11px;color:var(--gray);margin-top:6px;">Loading live location...</div>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>

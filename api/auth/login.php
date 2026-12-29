@@ -50,6 +50,14 @@ try {
     } elseif ($user_type === 'owner') {
         $stmt = $db->prepare("SELECT id, password, company_name as name FROM owners WHERE email = ? AND status = 'active'");
     } elseif ($user_type === 'admin') {
+        // Admin sign-in lives only on the unlinked admin portal page; a session
+        // must have originated there (admin-login.php sets the flag). Generic
+        // error — never reveal that a separate admin portal exists.
+        if (empty($_SESSION['admin_portal'])) {
+            log_message('WARNING', "Admin login attempt outside admin portal for $email");
+            echo json_encode(['status' => 'error', 'message' => 'Invalid credentials']);
+            exit;
+        }
         $stmt = $db->prepare("SELECT id, password, name FROM admins WHERE email = ? AND status = 'active'");
     } else {
         echo json_encode(['status' => 'error', 'message' => 'Invalid user type']);

@@ -256,6 +256,13 @@ try {
         }
         
     } elseif ($user_type === 'admin') {
+        // Admin Google sign-in lives only on the unlinked admin portal page;
+        // require the session flag it sets. Same message as an unknown admin
+        // email — never reveal the portal's existence.
+        if (empty($_SESSION['admin_portal'])) {
+            echo json_encode(['status' => 'error', 'message' => 'No active admin account found for this Google email.']);
+            exit;
+        }
         // Admins cannot auto-register via Google for safety. They must already exist.
         $stmt = $db->prepare("SELECT id, name FROM admins WHERE email = ? AND status = 'active'");
         $stmt->execute([$email]);

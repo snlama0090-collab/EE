@@ -86,7 +86,7 @@ $role_subtitles = ['admin' => 'Admin', 'owner' => 'Station Owner', 'driver' => '
         }
         .user-type-tabs {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 8px;
             margin-bottom: 28px;
         }
@@ -209,9 +209,6 @@ $role_subtitles = ['admin' => 'Admin', 'owner' => 'Station Owner', 'driver' => '
             </button>
             <button class="tab-btn" data-type="owner" onclick="switchUserType('owner')">
                 <i class="fas fa-store"></i> Owner
-            </button>
-            <button class="tab-btn" data-type="admin" onclick="switchUserType('admin')">
-                <i class="fas fa-shield-alt"></i> Admin
             </button>
         </div>
 
@@ -363,9 +360,12 @@ $role_subtitles = ['admin' => 'Admin', 'owner' => 'Station Owner', 'driver' => '
         const roleBadge = document.getElementById('role-badge');
         const roleLabels = <?php echo json_encode($role_subtitles); ?>;
 
-        // Get user type from URL parameter if provided
+        // Get user type from URL parameter if provided. Admin sign-in lives only
+        // on the separate (unlinked) admin portal page — this page can never
+        // select it, via tab or ?type=.
         const urlParams = new URLSearchParams(window.location.search);
-        const initialType = urlParams.get('type') || 'driver';
+        const requestedType = urlParams.get('type');
+        const initialType = (requestedType === 'owner' || requestedType === 'driver') ? requestedType : 'driver';
         switchUserType(initialType);
 
         // Post-registration forward (register.php ?next=...): only an exact
@@ -376,6 +376,7 @@ $role_subtitles = ['admin' => 'Admin', 'owner' => 'Station Owner', 'driver' => '
         const forwardTo = PFP_FORWARD_ALLOWLIST.includes(nextParam) ? nextParam : null;
 
         function switchUserType(type) {
+            if (type === 'admin') type = 'driver'; // admin lives on the separate portal page only
             userTypeInput.value = type;
             tabButtons.forEach(btn => {
                 btn.classList.remove('active');

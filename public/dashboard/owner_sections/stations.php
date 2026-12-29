@@ -24,7 +24,7 @@ $stations = $stmt->fetchAll();
 <div class="stations-container">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
         <h2><i class="fas fa-plug" style="margin-right:8px;color:var(--muted-foreground);"></i> My Charging Stations</h2>
-        <button class="btn btn-primary" onclick="toggleStationView('register-view')">
+        <button id="register-station-btn" class="btn btn-primary" onclick="toggleStationView('register-view')">
             <i class="fas fa-plus"></i> Register New Station
         </button>
     </div>
@@ -127,38 +127,38 @@ $stations = $stmt->fetchAll();
         <form id="station-register-form" onsubmit="submitStation(event)">
             <div class="form-grid">
                 <div class="form-control-group form-full">
-                    <label for="name">Station Name *</label>
+                    <label for="name">Station Name</label>
                     <input type="text" id="name" name="name" required placeholder="e.g. Kathmandu Central Hub">
                 </div>
                 
                 <div class="form-control-group form-full">
                     <label for="description">Description</label>
-                    <textarea id="description" name="description" rows="3" placeholder="Tell drivers about amenities, location tips, etc." style="width:100%; padding:12px; border:1px solid var(--border); border-radius:8px;"></textarea>
+                    <textarea id="description" name="description" rows="3" placeholder="Tell drivers about amenities, location tips, etc."></textarea>
                 </div>
 
                 <!-- Leaflet Location Picker Map -->
                 <div class="form-control-group form-full">
-                    <label>Position Station on Map * (Drag/Click to select position)</label>
+                    <label>Position Station on Map (Drag/Click to select position)</label>
                     <div id="map-picker" style="height: 250px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px;"></div>
                 </div>
 
                 <div class="form-control-group">
-                    <label for="lat-input">Latitude *</label>
+                    <label for="lat-input">Latitude</label>
                     <input type="text" id="lat-input" name="latitude" required readonly value="27.7172">
                 </div>
                 <div class="form-control-group">
-                    <label for="lon-input">Longitude *</label>
+                    <label for="lon-input">Longitude</label>
                     <input type="text" id="lon-input" name="longitude" required readonly value="85.3240">
                 </div>
 
                 <div class="form-control-group form-full">
-                    <label for="address-input">Street Address *</label>
-                    <input type="text" id="address-input" name="address" required placeholder="Street address detected from map">
+                    <label for="address-input">Street Address</label>
+                    <input type="text" id="address-input" name="address" required placeholder="Auto-detected from the map — you can edit this">
                 </div>
 
                 <div class="form-control-group form-full">
-                    <label for="city-input">City *</label>
-                    <input type="text" id="city-input" name="city" required placeholder="City name">
+                    <label for="city-input">City</label>
+                    <input type="text" id="city-input" name="city" required placeholder="Auto-detected from the map">
                 </div>
             </div>
 

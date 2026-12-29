@@ -1,6 +1,7 @@
 /* ===== ZENITH DASHBOARD — SaaS Theme ===== */
 
 :root {
+    color-scheme: light; /* native scrollbar + form controls follow the theme */
     --background: #f4f4f5;
     --foreground: #09090b;
     --muted: #f4f4f5;
@@ -31,24 +32,27 @@
 }
 
 [data-theme="dark"] {
-    --background: #09090b;
+    color-scheme: dark; /* native scrollbar + form controls follow the theme */
+    /* Dark GRAY palette (2026-12-28) — the old zinc-950 (#09090b) read as
+       pitch black; lifted to zinc-900 so surfaces are distinguishable. */
+    --background: #18181b;
     --foreground: #fafafa;
-    --muted: #18181b;
+    --muted: #27272a;
     --muted-foreground: #a1a1aa;
-    --border: #27272a;
-    --input: #27272a;
+    --border: #3f3f46;
+    --input: #3f3f46;
     --ring: #fafafa;
     --primary: #fafafa;
     --primary-foreground: #18181b;
     --secondary: #27272a;
     --secondary-foreground: #fafafa;
-    --accent: #27272a;
+    --accent: #2d2d33;
     --accent-foreground: #fafafa;
-    --card: #09090b;
+    --card: #202024;
     --card-foreground: #fafafa;
     --gray: #a1a1aa;
     --danger: #ef4444;
-    --light: #18181b;
+    --light: #27272a;
 }
 
 *,
@@ -86,7 +90,9 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 0 20px;
-    z-index: 100;
+    /* 1100 > Leaflet's default control z-index (1000) so the open bell dropdown
+       floats above the Find Stations map instead of being covered by it. */
+    z-index: 1100;
     transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -198,19 +204,8 @@ body {
     box-shadow: inset 3px 0 0 var(--primary, var(--accent));
 }
 
-.header-profile-pic {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius);
-    object-fit: cover;
-    cursor: pointer;
-    border: 2px solid var(--border);
-    transition: border-color 0.15s ease, border-color 0.25s ease;
-}
-
-.header-profile-pic:hover {
-    border-color: var(--ring);
-}
+/* .header-profile-pic rules removed — the header avatar square was deleted from
+   all three dashboard shells; identity lives in .sidebar-profile only. */
 
 /* ===== DROPDOWNS ===== */
 .dropdown {
@@ -278,28 +273,8 @@ body {
     color: var(--foreground);
 }
 
-.profile-dropdown {
-    min-width: 200px;
-}
-
-.profile-dropdown .dropdown-user {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    border-bottom: 1px solid var(--border);
-}
-
-.profile-dropdown .dropdown-user .user-name {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--foreground);
-}
-
-.profile-dropdown .dropdown-user .user-email {
-    font-size: 12px;
-    color: var(--muted-foreground);
-}
+/* .profile-dropdown rules removed — the duplicate top-right profile dropdown
+   was deleted from all three dashboard shells (nav lives in the sidebar). */
 
 /* ===== MAIN LAYOUT (below fixed header) ===== */
 .dashboard-container {
@@ -675,6 +650,7 @@ body {
     border: 1px solid var(--border);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     margin-bottom: 16px;
+    max-width: 640px; /* full-width flex:1 left a huge gap between text and the search button */
 }
 
 .location-input {
@@ -845,17 +821,19 @@ body {
     gap: 4px;
 }
 
+/* Accent colors mixed toward the foreground — the raw tokens fall below WCAG
+   contrast on white (blue/yellow/green all ~2-3:1 in light mode, unreadable at 12px) */
 .detail-item:nth-child(1) {
-    color: var(--warning);
+    color: color-mix(in srgb, var(--warning) 65%, var(--foreground));
     font-weight: 600;
 }
 
 .detail-item:nth-child(2) {
-    color: var(--info);
+    color: color-mix(in srgb, var(--info) 65%, var(--foreground));
 }
 
 .detail-item:nth-child(3) {
-    color: var(--success);
+    color: color-mix(in srgb, var(--success) 65%, var(--foreground));
     font-weight: 600;
 }
 
@@ -1028,20 +1006,94 @@ body {
 .form-control-group textarea {
     border: 1px solid var(--input);
     border-radius: var(--radius);
-    padding: 8px 12px;
+    padding: 10px 12px;
     font-size: 14px;
+    line-height: 1.5;
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
     width: 100%;
     background: var(--card);
     color: var(--foreground);
 }
 
+/* Selects: drop the native OS arrow for a consistent cross-browser chevron */
+.form-control-group select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+}
+
+/* Base textarea — refines EVERY dashboard textarea (forms, modals, support
+   boxes) in one rule. Class rules (width/margin) coexist; token-valued inline
+   styles on support boxes match these values so nothing conflicts. */
+textarea {
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    font-family: inherit;
+    width: 100%;
+    background: var(--card);
+    color: var(--foreground);
+    resize: none; /* locked — forms keep a fixed clean layout (2026-12-28 note) */
+    min-height: 80px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+/* Hover: fields acknowledge the pointer before focus */
+.form-control-group input:hover,
+.form-control-group select:hover,
+.form-control-group textarea:hover,
+textarea:hover {
+    border-color: var(--muted-foreground);
+}
+
+/* Placeholders read as intentional, not browser-default */
+.form-control-group input::placeholder,
+.form-control-group select::placeholder,
+.form-control-group textarea::placeholder,
+textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.85;
+}
+
+/* Focus: theme-aware ring (var(--ring) is dark-on-light / light-on-dark, so
+   the halo stays visible in both themes — the old hardcoded rgba was not) */
 .form-control-group input:focus,
 .form-control-group select:focus,
-.form-control-group textarea:focus {
+.form-control-group textarea:focus,
+textarea:focus {
     outline: none;
     border-color: var(--ring);
-    box-shadow: 0 0 0 3px rgba(9, 9, 11, 0.1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
+}
+
+/* Invalid only AFTER the user has interacted (not on page load) */
+.form-control-group input:user-invalid,
+.form-control-group textarea:user-invalid,
+textarea:user-invalid {
+    border-color: var(--danger);
+}
+.form-control-group input:user-invalid:focus,
+.form-control-group textarea:user-invalid:focus,
+textarea:user-invalid:focus {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent);
+}
+
+/* Read-only/disabled fields read as locked everywhere — no ad-hoc inline styles needed */
+.form-control-group input[readonly],
+.form-control-group input:disabled,
+.form-control-group select:disabled,
+textarea[readonly],
+textarea:disabled {
+    background: var(--secondary);
+    color: var(--muted-foreground);
+    cursor: not-allowed;
 }
 
 .btn-submit {
@@ -1435,6 +1487,14 @@ body {
     vertical-align: middle;
     font-size: 13px;
     color: var(--foreground);
+}
+
+/* Plain tables in cards/panels (.table-responsive) had NO cell padding —
+   Key Metrics columns jammed together ("0.00 kWh0 kWh"). */
+.table-responsive table th,
+.table-responsive table td {
+    padding: 10px 12px;
+    text-align: left;
 }
 
 .listing-table tr:last-child td {

@@ -248,9 +248,9 @@ $user_role = Auth::isLoggedIn() ? Auth::getCurrentUserType() : null;
         </div>
     </section>
 
-    <!-- 3 ROLE CARDS -->
+    <!-- 2 ROLE CARDS (Admin Access card removed — admin sign-in on separate unlinked admin-login.php) -->
     <h2 class="section-title">Choose Your Path</h2>
-    <p class="section-desc">Three portals, one platform — tailored for each role</p>
+    <p class="section-desc">Two portals, one platform — tailored for each role</p>
     <div class="role-cards">
         <a href="login.php?type=driver" class="role-card">
             <i class="fas fa-car"></i>
@@ -263,12 +263,6 @@ $user_role = Auth::isLoggedIn() ? Auth::getCurrentUserType() : null;
             <h3>Station Owner Portal</h3>
             <p>Host chargers, set pricing, monitor usage in real time, and view payout statements.</p>
             <span class="btn btn-sm btn-primary">Host a Station</span>
-        </a>
-        <a href="login.php?type=admin" class="role-card">
-            <i class="fas fa-shield-alt"></i>
-            <h3>Admin Access</h3>
-            <p>Platform governance, network-wide analytics, user management, and moderation tools.</p>
-            <span class="btn btn-sm btn-primary" style="background:var(--primary);color:var(--primary-foreground);border:1px solid var(--primary);">Admin Portal</span>
         </a>
     </div>
 

@@ -29,7 +29,7 @@ flowchart TD
     Driver -->|reserve / pay / charge| A3
     Owner -->|register / login| A1
     Owner -->|register station / chargers| A4
-    Admin -->|login| A1
+    Admin -->|login (via unlinked admin-login.php)| A1
     Admin -->|approve stations| A5
 
     DS1[("users / owners / admins")]

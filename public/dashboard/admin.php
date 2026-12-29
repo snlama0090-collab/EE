@@ -84,19 +84,8 @@ $unread = (int) $notif['unread_count'];
             </div>
             <div class="dropdown-footer" onclick="loadSection('notifications')">View all notifications</div>
         </div>
-        <!-- Profile Avatar / Trigger -->
-        <div class="header-profile-pic" id="profile-btn" style="display:flex; align-items:center; justify-content:center; background:var(--muted); color:var(--foreground); font-size:14px; cursor:pointer;">A</div>
-        <!-- Profile Dropdown -->
-        <div class="dropdown profile-dropdown" id="profile-dropdown">
-            <div class="dropdown-user">
-                <div class="user-name"><?php echo htmlspecialchars($admin['name']); ?></div>
-                <div class="user-email"><?php echo htmlspecialchars($admin['email']); ?></div>
-            </div>
-            <div class="dropdown-body">
-                <div class="dropdown-item" onclick="loadSection('settings')"><i class="fas fa-cog" style="width:16px;"></i> Settings</div>
-            </div>
-            <div class="dropdown-footer" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
-        </div>
+        <!-- Profile/settings/logout nav live in the sidebar only; the old duplicate
+             header dropdown AND its leftover avatar square were removed -->
     </div>
 </div>
 
@@ -108,6 +97,12 @@ $unread = (int) $notif['unread_count'];
         </button>
 
         <div class="sidebar-inner">
+        <!-- Identity block — same pattern as driver/owner (pfp shown once, in the sidebar).
+             Admins have no picture column, so the avatar is the name's initial. -->
+        <div class="sidebar-profile">
+            <div class="profile-pic" style="display:flex; align-items:center; justify-content:center; background:var(--muted); color:var(--foreground); font-size:16px; font-weight:600;"><?php echo htmlspecialchars(strtoupper(substr($admin['name'] ?? 'A', 0, 1))); ?></div>
+            <div class="profile-name"><?php echo htmlspecialchars($admin['name']); ?></div>
+        </div>
         <div class="sidebar-nav">
             <button type="button" class="nav-btn<?php echo $page === 'overview' ? ' active' : ''; ?>" data-section="overview" onclick="loadSection('overview')">
                 <i class="fas fa-chart-pie"></i> <span>Overview</span>

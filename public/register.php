@@ -512,7 +512,7 @@ $project_name = 'WattPulse';
 
                     <div class="form-group" style="margin-bottom:14px;">
                         <label for="company-description" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--foreground);">Company Description</label>
-                        <textarea id="company-description" name="description" placeholder="Tell us about your company..." style="width:100%;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius);font-size:14px;background:var(--card);color:var(--foreground);min-height:80px;resize:vertical;"></textarea>
+                        <textarea id="company-description" name="description" placeholder="Tell us about your company..." style="width:100%;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius);font-size:14px;background:var(--card);color:var(--foreground);min-height:80px;resize:none;"></textarea>
                     </div>
                 </div>
 

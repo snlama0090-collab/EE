@@ -169,7 +169,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
             <h3 style="margin-bottom:16px;">Driver Details</h3>
             <div class="form-grid">
                 <div class="form-control-group">
-                    <label for="name">Full Name *</label>
+                    <label for="name">Full Name</label>
                     <input type="text" id="name" name="name" required value="<?php echo htmlspecialchars($user['name']); ?>">
                 </div>
 
@@ -180,7 +180,7 @@ $profilePicPath = get_profile_picture_url($user_id, 'driver', $user['profile_pic
 
                 <div class="form-control-group">
                     <label for="email">Email Address (Read-only)</label>
-                    <input type="email" id="email" readonly value="<?php echo htmlspecialchars($user['email']); ?>" style="background-color: var(--light); color: var(--gray); cursor: not-allowed;">
+                    <input type="email" id="email" readonly value="<?php echo htmlspecialchars($user['email']); ?>">
                 </div>
             </div>
 

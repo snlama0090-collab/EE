@@ -139,23 +139,23 @@ $owner = $stmt->fetch();
             <h3 style="margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Business Information</h3>
             <div class="form-grid">
                 <div class="form-control-group">
-                    <label for="company_name">Company / Business Name *</label>
+                    <label for="company_name">Company / Business Name</label>
                     <input type="text" id="company_name" name="company_name" required value="<?php echo htmlspecialchars($owner['company_name']); ?>">
                 </div>
 
                 <div class="form-control-group">
-                    <label for="name">Contact Person Name *</label>
+                    <label for="name">Contact Person Name</label>
                     <input type="text" id="name" name="name" required value="<?php echo htmlspecialchars($owner['name'] ?? ''); ?>">
                 </div>
 
                 <div class="form-control-group">
-                    <label for="phone">Phone Number *</label>
+                    <label for="phone">Phone Number</label>
                     <input type="text" id="phone" name="phone" required value="<?php echo htmlspecialchars($owner['phone'] ?? ''); ?>">
                 </div>
 
                 <div class="form-control-group">
                     <label for="email">Business Email (Read-only)</label>
-                    <input type="email" id="email" readonly value="<?php echo htmlspecialchars($owner['email']); ?>" style="background-color: var(--light); color: var(--gray); cursor: not-allowed;">
+                    <input type="email" id="email" readonly value="<?php echo htmlspecialchars($owner['email']); ?>">
                 </div>
             </div>
 

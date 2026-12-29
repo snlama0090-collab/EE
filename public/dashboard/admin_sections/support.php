@@ -63,7 +63,7 @@ $badgeColor = ['open' => '#f59e0b', 'in_progress' => '#3b82f6', 'resolved' => '#
         </div>
     <?php endif; ?>
 
-    <textarea id="st-reply-<?php echo $tid; ?>" rows="2" maxlength="5000" placeholder="Write a reply to the user…" style="width:100%;margin-top:10px;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius);font-size:13px;background:var(--card);color:var(--foreground);resize:vertical;"></textarea>
+    <textarea id="st-reply-<?php echo $tid; ?>" rows="2" maxlength="5000" placeholder="Write a reply to the user…" style="width:100%;margin-top:10px;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius);font-size:13px;background:var(--card);color:var(--foreground);resize:none;"></textarea>
     <div style="display:flex;gap:8px;margin-top:8px;">
         <button type="button" class="btn-primary" style="background:#3b82f6;border:none;color:#fff;padding:6px 14px;border-radius:var(--radius);font-weight:600;"
                 onclick="supportReply(<?php echo $tid; ?>)">Send Reply</button>

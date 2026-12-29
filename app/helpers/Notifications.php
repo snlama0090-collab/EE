@@ -45,6 +45,10 @@ class Notifications
         $stmt = $db->prepare("SELECT action, details, created_at FROM activity_logs al WHERE $where ORDER BY al.created_at DESC, al.id DESC LIMIT $limit");
         $stmt->execute($params);
         $items = $stmt->fetchAll();
+        // Humanize JSON payloads (e.g. google_login details) once, centrally —
+        // every bell (server-rendered shells AND the JS-polled API) shows text.
+        foreach ($items as &$i) { $i['details'] = format_log_details($i['details'] ?? ''); }
+        unset($i);
 
         return ['unread_count' => $unread, 'items' => $items];
     }

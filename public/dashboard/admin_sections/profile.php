@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // GET: render the section
-$stmt = $db->prepare('SELECT name, email, phone FROM admins WHERE id = ?');
+$stmt = $db->prepare('SELECT name FROM admins WHERE id = ?');
 $stmt->execute([$admin_id]);
 $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$admin) {
@@ -98,17 +98,8 @@ if (!$admin) {
         <form id="admin-profile-form" method="POST" onsubmit="saveAdminProfile(event)">
             <div class="form-grid">
                 <div class="form-control-group">
-                    <label for="admin-name">Full Name <span style="color:#FF3B30;">*</span></label>
+                    <label for="admin-name">Full Name</label>
                     <input type="text" id="admin-name" name="name" value="<?php echo htmlspecialchars($admin['name'] ?? ''); ?>" maxlength="100" required>
-                </div>
-                <div class="form-control-group">
-                    <label for="admin-phone">Phone</label>
-                    <input type="tel" id="admin-phone" name="phone" value="<?php echo htmlspecialchars($admin['phone'] ?? ''); ?>" placeholder="+977 98XXXXXXXX">
-                </div>
-                <div class="form-control-group">
-                    <label for="admin-email">Email</label>
-                    <input type="email" id="admin-email" value="<?php echo htmlspecialchars($admin['email'] ?? ''); ?>" disabled>
-                    <small style="color:var(--gray);">Email cannot be changed.</small>
                 </div>
             </div>
 
